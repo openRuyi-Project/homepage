@@ -1,0 +1,114 @@
+---
+title: "COSCon’26 Recap: Advancing the RISC-V Software Ecosystem with openRuyi and Partners"
+tags: [ecosystem]
+date: 2026-12-02
+slug: 2026-12/coscon26-recap
+---
+
+On the afternoon of November 15, the COSCon'26 RISC-V Software Ecosystem sub-forum, co-organized by the openRuyi community at the Institute of Software, Chinese Academy of Sciences (ISCAS), took place at Hangzhou Yungu Center. The forum focused on adapting, optimizing, and maintaining RISC-V software for real-world applications, as well as collaboration across projects and communities.
+
+<!-- truncate -->
+
+With Jingwei Wang of ISCAS serving as executive producer, the sub-forum brought together ten technical experts and open source developers from ISCAS, Alibaba DAMO Academy, ZTE, SpacemiT, and LingCage. They shared project updates and engineering experience across distribution engineering, native AI software stacks, foundational software and Java runtime optimization, performance evaluation tools, virtualization, and server reliability.
+
+![Group photo at the COSCon'26 RISC-V Software Ecosystem sub-forum](/article-images/2026-12/coscon26-recap-1.jpg)
+<p align="center">Group photo at the COSCon'26 RISC-V Software Ecosystem sub-forum</p>
+
+## Talk Highlights
+
+### TALK 01 | openRuyi: Public Infrastructure for RISC-V
+
+Jingwei Wang | Operating Systems Engineer, ISCAS
+
+Drawing on real-world application workloads, Jingwei Wang introduced openRuyi's work to integrate, validate, and optimize cutting-edge software stacks on emerging RISC-V hardware using a standard Linux environment. Addressing coordination across firmware, kernels, toolchains, and applications, he discussed how platform issues can be turned into reusable upstream fixes and regression tests, with examples from joint debugging with vendors, DPDK troubleshooting, and RuyiCI. The project plans to offer annual LTS releases alongside its rolling releases to support long-term maintenance needs.
+
+![Jingwei Wang presenting openRuyi: Public Infrastructure for RISC-V](/article-images/2026-12/coscon26-recap-2.jpg)
+
+### TALK 02 | RVUK: A Unified Microkernel Interface
+
+Feng Chen | Technical Expert, Alibaba DAMO Academy
+
+Feng Chen explained the design of RVUK's unified microkernel interface, addressing inconsistent interfaces, high framework adaptation costs, and underutilized hardware performance in the RISC-V AI software ecosystem. The talk covered its vendor-neutral C ABI, layered architecture, and pluggable kernel mechanism. Examples involving matrix multiplication, low-bit quantization, and torq-tile integration illustrated how optimized low-level kernels can connect to higher-level frameworks. In discussing plans to open source the project, he outlined a path starting with PyTorch and gradually expanding to multiple frameworks, compiler integration, and interface standardization. Planned GEMM and W4A16 test cases will validate numerical consistency and interoperability across implementations.
+
+![Feng Chen presenting RVUK: A Unified Microkernel Interface](/article-images/2026-12/coscon26-recap-3.jpg)
+
+### TALK 03 | RuyiAI: A Native AI Software Stack for RISC-V
+
+Hongbin Zhang | Assistant Researcher, ISCAS
+
+Hongbin Zhang presented progress on the RuyiAI native AI system software stack. Introduced by the Ruyi community, RuyiAI combines native development with adaptation to the mainstream AI ecosystem. Centered on PyTorch and MLIR, the project focuses on AI compilers, programming languages, operator libraries, and runtimes. It supports RVV, AME, IME, and custom extensions, providing software support for AI SoCs, accelerators, and host servers. RuyiAI plans to build a unified integration interface for operator libraries, enabling consistent operator integration, centralized management, and dynamic selection, while advancing the development of agents for operator generation and porting.
+
+![Hongbin Zhang presenting RuyiAI: A Native AI Software Stack for RISC-V](/article-images/2026-12/coscon26-recap-4.jpg)
+
+### TALK 04 | Engineering and Performance Optimization of RISC-V Foundational Software
+
+Jing Lan | Senior Performance Optimization Engineer, ZTE
+
+Jing Lan discussed engineering adaptation and performance optimization for RISC-V foundational software, focusing on the use of RVV vectors and dedicated cryptographic instructions in general-purpose computing, security, and encryption. Topics included vectorization and assembly-level optimization of core libraries, tuning methods, compatibility validation, upstream open source collaboration, and integration into mainstream distributions. Future plans include extending optimization to more software, including hashing and JSON processing, bringing RISC-V foundational software performance in line with mainstream architectures, supporting commercial deployment in server cloud computing and AI, and working with industry partners to develop the RISC-V software ecosystem.
+
+![Jing Lan presenting engineering and performance optimization of RISC-V foundational software](/article-images/2026-12/coscon26-recap-5.jpg)
+
+### TALK 05 | Deploying RISC-V AI Software Stacks Through Open Source Collaboration
+
+Ziyang Zheng | Senior Performance Optimization Engineer, ZTE
+
+Drawing on the team's experience submitting RISC-V operator patches to oneDNN, Ziyang Zheng reviewed its work on standards development, code contributions, and ecosystem collaboration. The work spans instruction sets, compilers, operator libraries, inference frameworks, and retrieval applications. Key areas include native oneDNN operators, the faiss/Milvus/Knowhere retrieval stack, ktransformers inference optimization, and end-to-end adaptation from foundational operators to RAG applications. The talk proposed further work on high-performance RVV and matrix operators, a unified abstraction layer, and research into platform capabilities needed for agent workloads.
+
+![Ziyang Zheng presenting RISC-V AI software stack deployment and open source collaboration](/article-images/2026-12/coscon26-recap-6.jpg)
+
+### TALK 06 | XuanTie OpenJDK Contributions and Platform Requirements
+
+Libing Huang | Software Engineer, Alibaba DAMO Academy
+
+Libing Huang reviewed the XuanTie OpenJDK team's engineering work for production use across performance, functionality, and stability. Topics included compiler and runtime optimization for typical Java workloads, architectural support for high concurrency and large memory configurations, and the use of continuous regression and stress testing to identify and fix low-level defects. Through ongoing upstream contributions, the team has advanced the inclusion of automatic XuanTie CPU detection and enablement of applicable extensions in the mainline codebase, improving the out-of-the-box experience. Future plans include LTS version support and validation with real-world business workloads to further advance production use of Java on RISC-V.
+
+![Libing Huang presenting XuanTie OpenJDK contributions and platform requirements](/article-images/2026-12/coscon26-recap-7.jpg)
+
+### TALK 07 | RISC-V Workload Slicing Optimization and Tooling Ecosystem
+
+Zhe Wang | Performance Optimization Engineer, ZTE
+
+Addressing the needs of RISC-V performance evaluation and toolchain development, Zhe Wang explained a DynamoRIO-based approach to SPEC CPU workload slicing. Through instrumentation-based sampling, feature analysis, slice selection, and program reconstruction, the approach generates independently runnable test slices. These reduce the time required for pre-silicon simulation and chip performance regression validation while accounting for evaluation accuracy and instruction set extensions. The talk also covered instruction set support in DynamoRIO, porting its dynamic instrumentation engine, and developing analysis capabilities. Alongside continued upstream contributions, future work will include OpenMP multithreaded slicing and extending the technique to application software beyond SPEC CPU.
+
+![Zhe Wang presenting RISC-V workload slicing optimization and the tooling ecosystem](/article-images/2026-12/coscon26-recap-8.jpg)
+
+### TALK 08 | Porting Xen to RISC-V and Supporting RVA23
+
+Zheng Zhang | Operating Systems Engineer, ISCAS
+
+Using the SpacemiT K3 platform as an example, Zheng Zhang reviewed the work of porting Xen to RISC-V and adapting it to RVA23 hardware. The talk focused on boot validation on physical hardware and the diagnosis and resolution of issues such as truncation of high physical address bits by masks and UART handoff from firmware. Related issue reports and testing credits are now recorded in the upstream history. He also discussed progress on running openRuyi Zero guests, preserving floating-point and vector contexts, validating a dom0less setup with two guests, and improving image building and debugging workflows.
+
+![Zheng Zhang presenting the Xen RISC-V port and RVA23 support](/article-images/2026-12/coscon26-recap-9.jpg)
+
+### TALK 09 | LingCage: RISC-V Virtualization and Agent Sandboxes
+
+Ruoqing He | Principal Engineer, LingCage
+
+Using LingCage's riscv64 implementation as an example, Ruoqing He introduced its Rust KVM backend, direct boot with Image+FDT, and support for AIA-based APLIC and IMSIC interrupts. For short-lived agent workloads, the talk explored the design of snapshots, cloning, and vsock channels. Comparisons with x86_64 and aarch64 highlighted differences in RISC-V machine abstractions, vCPU and interrupt state management, and snapshot implementation. He also described the current status of build checks and physical hardware validation, hardware requirements for running the system, and plans to contribute back to upstream rust-vmm. For confidential computing, LingCage plans to support CoVE-based confidential virtual machines and advance integration with Kata and CoCo secure containers.
+
+![Ruoqing He presenting LingCage: RISC-V Virtualization and Agent Sandboxes](/article-images/2026-12/coscon26-recap-10.jpg)
+
+### TALK 10 | RAS Engineering for the V100 Server
+
+Lu Bai | Software Engineer, SpacemiT
+
+Lu Bai introduced the RAS architecture of SpacemiT's V100 server, explaining the error handling workflow in three stages: collection, reporting, and notification. CPU errors are recorded through RERI, while DDR and PCIe errors are collected by platform mechanisms. At the firmware layer, these errors are converted into the CPER format and reported to the operating system, with critical errors also sent to the BMC. The talk also covered validation methods using staged error injection through EINJ.
+
+![Lu Bai presenting RAS engineering for the V100 server](/article-images/2026-12/coscon26-recap-11.jpg)
+
+## Conversations at the openRuyi Booth
+
+During the conference, the openRuyi community demonstrated its system running on native RVA23 hardware at the booth. The demonstration used the SpacemiT K3 platform with openRuyi and its customized KDE desktop environment, showcasing the graphical desktop and applications in action.
+
+The booth also featured the open source racing game SuperTuxKart, inviting attendees to try it and experience openRuyi's desktop and application environment firsthand.
+
+![An openRuyi desktop and application demonstration on the SpacemiT K3 platform](/article-images/2026-12/coscon26-recap-12.jpg)
+<p align="center">An openRuyi desktop and application demonstration on the SpacemiT K3 platform</p>
+
+## Continuing to Build the RISC-V Software Ecosystem Together
+
+The sub-forum brought together recent results and practical experience from teams working across the RISC-V software landscape, highlighting collaboration between industry partners and open source communities. As software adaptation, performance optimization, and engineering validation continue to advance, cross-team collaboration and upstream contributions will play an important role in ecosystem development. openRuyi will continue working with community partners to share technical results, encourage open source collaboration, and advance the RISC-V software ecosystem.
+
+## Contact Us
+
+If you are interested in openRuyi's work, follow the project on GitHub, visit the openRuyi documentation center for more information, and join the Discord community to take part in discussions. The team welcomes applications for full-time, part-time, and internship positions. Please send your résumé to wangjingwei@iscas.ac.cn (Jingwei Wang).

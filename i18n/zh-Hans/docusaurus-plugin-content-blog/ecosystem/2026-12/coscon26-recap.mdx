@@ -1,0 +1,114 @@
+---
+title: COSCon’26 回顾｜openRuyi 携手社区伙伴，共话 RISC-V 软件生态
+tags: [ecosystem]
+date: 2026-12-02
+slug: 2026-12/coscon26-recap
+---
+
+11 月 15 日下午，由中国科学院软件研究所（简称软件所）openRuyi 社区联合出品的 COSCon'26 RISC-V 软件生态分论坛在杭州云谷中心举行。论坛重点讨论 RISC-V 软件在实际应用中的适配、优化与维护问题，以及不同项目和社区之间的协作。
+
+<!-- truncate -->
+
+本次分论坛由软件所王经纬担任执行出品人，汇聚了来自软件所、阿里巴巴达摩院、中兴通讯、进迭时空及 LingCage 的十位技术专家与开源开发者，围绕发行版工程、原生 AI 软件栈、基础软件与 Java 运行时优化、性能评测工具、虚拟化及服务器可靠性等议题，交流项目进展与工程经验。
+
+![COSCon'26 RISC-V 软件生态分论坛现场合影](/article-images/2026-12/coscon26-recap-1.jpg)
+<p align="center">COSCon'26 RISC-V 软件生态分论坛现场合影</p>
+
+## 演讲回顾
+
+### TALK 01｜openRuyi: RISC-V 公共基础设施
+
+王经纬｜中国科学院软件研究所操作系统工程师
+
+王经纬从真实应用负载出发，介绍 openRuyi 基于标准 Linux 环境，在新兴 RISC-V 硬件上提前集成、验证和优化前沿软件栈的工作。针对固件、内核、工具链与应用之间的协同问题，结合厂商联合调试、DPDK 故障定位和 RuyiCI 实践，探讨如何将平台问题转化为可复用的上游修复与回归测试。项目计划在滚动版本之外提供年度 LTS 版本，满足长期维护需求。
+
+![王经纬分享 openRuyi：RISC-V 公共基础设施](/article-images/2026-12/coscon26-recap-2.jpg)
+
+### TALK 02｜RVUK: 统一微内核接口
+
+陈峰｜阿里巴巴达摩院技术专家
+
+陈峰针对 RISC-V AI 软件生态中接口不统一、框架适配成本高及硬件性能利用不足等问题，讲解了 RVUK 统一微内核接口的设计。报告介绍了厂商中立的 C ABI、分层架构和可插拔内核机制，结合矩阵乘法、低比特量化与 torq-tile 适配，说明底层优化内核如何接入上层框架。结合后续开源规划，探讨以 PyTorch 为起点，逐步推进多框架接入、编译器协同与接口标准化的路径，并计划通过 GEMM、W4A16 用例开展跨实现的数值一致性和互操作性验证。
+
+![陈峰分享 RVUK：统一微内核接口](/article-images/2026-12/coscon26-recap-3.jpg)
+
+### TALK 03｜RuyiAI: RISC-V 原生 AI 软件栈
+
+张洪滨｜中国科学院软件研究所助理研究员
+
+张洪滨介绍了 RuyiAI 原生 AI 系统软件栈的建设进展。RuyiAI 由如意社区推出，采用“原生 + 适配”的技术路线，在建设 RISC-V 原生组件的同时对接主流 AI 生态。项目围绕 PyTorch 和 MLIR，重点建设 AI 编译器、编程语言、算子库与运行时，支持 RVV、AME、IME 及定制扩展，为 AI SoC、加速器和主机服务器等平台提供软件支持。RuyiAI 计划构建算子库统一集成接口，实现算子的统一接入、集中管理与动态选择，并推进算子生成与移植智能体开发。
+
+![张洪滨分享 RuyiAI：RISC-V 原生 AI 软件栈](/article-images/2026-12/coscon26-recap-4.jpg)
+
+### TALK 04｜RISC-V 基础软件工程化与性能优化
+
+兰静｜中兴通讯性能优化高级工程师
+
+兰静围绕 RISC-V 基础软件的工程化适配与性能优化，重点讨论 RVV 向量和专用密码指令在通用计算、安全加密等场景中的应用。内容涵盖基础库的向量化与汇编级优化、调优方法和兼容性验证，以及上游开源共建、主流发行版落地的工程实践。后续计划包括扩大哈希、JSON 等软件的优化范围，支持 RISC-V 基础软件性能对齐主流架构，支撑服务器云计算、AI 等场景商用落地，并与产业伙伴共同建设 RISC-V 软件生态。
+
+![兰静分享 RISC-V 基础软件工程化与性能优化](/article-images/2026-12/coscon26-recap-5.jpg)
+
+### TALK 05｜RISC-V AI 软件栈落地与开源共建
+
+郑紫阳｜中兴通讯性能优化高级工程师
+
+郑紫阳结合向 oneDNN 提交 RISC-V 算子补丁的实践，回顾团队在标准共建、代码贡献和生态协作方面的工作。相关工作覆盖指令集、编译器、算子库、推理框架和检索应用，重点包括 oneDNN 原生算子、faiss/Milvus/Knowhere 检索栈及 ktransformers 推理优化，以及从基础算子到 RAG 应用的端到端适配。报告提出继续完善高性能 RVV 与矩阵算子、统一抽象层，并研究面向 Agent 负载的平台能力需求。
+
+![郑紫阳分享 RISC-V AI 软件栈落地与开源共建](/article-images/2026-12/coscon26-recap-6.jpg)
+
+### TALK 06｜玄铁 OpenJDK 贡献与平台需求
+
+黄李炳｜阿里巴巴达摩院软件工程师
+
+黄李炳从性能、功能和稳定性三个方面，总结玄铁 OpenJDK 团队面向生产应用的工程实践。内容包括典型 Java 负载下的编译器与运行时优化，高并发、大内存场景的架构支持，以及通过持续回归和压力测试发现、修复底层缺陷的工作。通过持续向上游贡献补丁，推动玄铁 CPU 自动识别与适用扩展启用进入主线，提升开箱即用体验。后续计划包括 LTS 版本支持和真实业务验证，继续推进 RISC-V Java 的生产应用。
+
+![黄李炳分享玄铁 OpenJDK 贡献与平台需求](/article-images/2026-12/coscon26-recap-7.jpg)
+
+### TALK 07｜RISC-V 切片优化与工具生态
+
+王喆｜中兴通讯性能优化工程师
+
+王喆针对 RISC-V 性能评测与工具链建设需求，讲解基于 DynamoRIO 的 SPEC CPU 切片方案。该方案通过插桩采样、特征分析、切片筛选和程序还原，生成可独立运行的测试切片，用于缩短硅前仿真与芯片性能回归验证的耗时，并兼顾评测精度与指令集扩展。报告同时涉及 DynamoRIO 的指令集适配、动态插桩引擎移植和分析功能建设。在持续贡献上游的基础上，后续将推进 OpenMP 多线程切片，并将切片技术拓展至 SPEC CPU 之外的业务软件。
+
+![王喆分享 RISC-V 切片优化与工具生态](/article-images/2026-12/coscon26-recap-8.jpg)
+
+### TALK 08｜Xen RISC-V 移植与 RVA23 适配
+
+张正｜中国科学院软件研究所操作系统工程师
+
+张正结合 SpacemiT K3 平台，回顾 Xen RISC-V 移植与 RVA23 硬件适配的工作。报告重点涉及真机启动验证，以及高位物理地址掩码截断、UART 固件交接等问题的定位与修复，相关问题报告与测试署名已进入上游历史。同时介绍了 openRuyi Zero guest 运行、浮点与向量上下文维护、dom0less 双 guest 验证的推进情况，以及镜像构建与调试流程的完善。
+
+![张正分享 Xen RISC-V 移植与 RVA23 适配](/article-images/2026-12/coscon26-recap-9.jpg)
+
+### TALK 09｜LingCage: RISC-V 虚拟化与 Agent 沙箱
+
+何若轻｜LingCage Principal Engineer
+
+何若轻以 LingCage 的 riscv64 实现为例，介绍 Rust KVM 后端、Image+FDT 直接启动及基于 AIA 的 APLIC、IMSIC 中断支持。针对短生命周期 Agent 负载，报告讨论了快照、克隆和 vsock 通道的设计，并对照 x86_64、aarch64 平台，分析 RISC-V 机器抽象、vCPU 与中断状态管理和快照实现的差异。何若轻还说明了构建检查与实机验证的现状、运行所需的硬件条件，以及向 rust-vmm 上游回馈的计划。面向机密计算，LingCage 拟支持基于 CoVE 的机密虚拟机，并推进与 Kata、CoCo 安全容器的集成。
+
+![何若轻分享 LingCage：RISC-V 虚拟化与 Agent 沙箱](/article-images/2026-12/coscon26-recap-10.jpg)
+
+### TALK 10｜V100 服务器 RAS 实践
+
+白鹭｜进迭时空软件工程师
+
+白鹭介绍了进迭时空 V100 服务器的 RAS 架构，并从错误收集、上报和通告三个环节说明错误处理流程：CPU 错误经 RERI 记录，DDR 与 PCIe 错误由平台机制收集，在固件层统一转换为 CPER 格式后上报操作系统，并将关键错误同步至 BMC。报告还结合 EINJ 分段错误注入，介绍相关机制的验证方法。
+
+![白鹭分享 V100 服务器 RAS 实践](/article-images/2026-12/coscon26-recap-11.jpg)
+
+## openRuyi 展位交流
+
+大会期间，openRuyi 社区在展台展示了系统在 RVA23 原生硬件平台上的运行情况。演示环境采用 SpacemiT K3 平台，搭载 openRuyi 系统及其定制的 KDE 桌面环境，展示图形桌面与应用的运行效果。
+
+现场还演示了开源赛车游戏 SuperTuxKart，并邀请参会者上手操作，体验 openRuyi 的桌面与应用环境。
+
+![openRuyi 在 SpacemiT K3 平台上的桌面与应用演示](/article-images/2026-12/coscon26-recap-12.jpg)
+<p align="center">openRuyi 在 SpacemiT K3 平台上的桌面与应用演示</p>
+
+## 持续共建 RISC-V 软件生态
+
+本次分论坛汇集了不同团队在 RISC-V 软件领域的阶段性成果与实践经验，也展现了产业伙伴和开源社区在生态建设中的协作探索。随着软件适配、性能优化和工程验证不断深入，跨团队协作与上游共建将成为推动生态发展的重要力量。未来，openRuyi 将继续携手社区伙伴，促进技术成果共享与开源协作，共同推进 RISC-V 软件生态的完善与发展。
+
+## 联系我们
+
+对 openRuyi 工作感兴趣的伙伴们，可以关注 GitHub 开源项目，访问 openRuyi 文档中心获取更多信息，也欢迎加入 Discord 社区参与交流。团队长期招收全职、兼职和实习生，欢迎投递简历至邮箱 wangjingwei@iscas.ac.cn（王经纬）。
