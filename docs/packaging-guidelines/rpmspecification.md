@@ -92,7 +92,7 @@ Common conditional tags and sections include:
 | Tag or section                                                        | When it is required                                                                            |
 | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | `URL`                                                                 | When the upstream project provides a meaningful homepage or public source repository           |
-| `VCS`                                                                 | When a usable upstream source repository exists and `URL` does not already point to it         |
+| `VCS`                                                                 | When a usable upstream source repository exists and none of the exceptions in the [`VCS` section](#vcs) apply         |
 | `Source` / `SourceN` / `%sourcelist`                                  | When the package consumes source files or other source inputs                                  |
 | `BuildArch`                                                           | When the package needs to override the default target architecture behavior                    |
 | `BuildSystem`                                                         | When the Spec uses the declarative build system mechanism                                      |
@@ -256,15 +256,17 @@ For detailed licensing rules, see the [Licenses](/docs/guide/packaging-guideline
 
 1. `VCS` SHOULD contain the source code repository URL to facilitate locating the upstream source.
 
-2. If the `URL` tag already points to the source repository, `VCS` MAY be omitted.
+2. If the language ecosystem provides an API for tracking upstream releases of the packaged module, the Spec MAY omit both the `VCS` tag and the `# VCS: No VCS link available` comment. Examples include MetaCPAN for Perl distributions, PyPI for Python projects, crates.io for Rust crates, and the Go module proxy for Go modules.
 
-3. If no publicly accessible source repository exists, the Spec MUST include the following exact comment in place of the `VCS` tag (the `# VCS:` prefix MUST remain intact):
+3. If the `URL` tag already points to the source repository, `VCS` MAY be omitted.
+
+4. If neither exception above applies and no publicly accessible source repository exists, the Spec MUST include the following exact comment in place of the `VCS` tag (the `# VCS:` prefix MUST remain intact):
 
 ```specfile
 # VCS: No VCS link available
 ```
 
-4. For Git-hosted upstreams, `VCS` SHOULD utilize a cloneable URL format, for instance:
+5. For Git-hosted upstreams, `VCS` SHOULD utilize a cloneable URL format, for instance:
 
 ```specfile
 VCS:            git:https://git.example.org/project.git

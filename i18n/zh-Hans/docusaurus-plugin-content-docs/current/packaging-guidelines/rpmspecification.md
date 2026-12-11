@@ -92,7 +92,7 @@ License:
 | 字段或段落                                                                 | 需要使用的情形                         |
 | --------------------------------------------------------------------- | ------------------------------- |
 | `URL`                                                                 | 上游项目存在有意义的官方网站或公开源码仓库时          |
-| `VCS`                                                                 | 存在可用的上游源码仓库，且 `URL` 未指向该仓库时     |
+| `VCS`                                                                 | 存在可用的上游源码仓库，且不符合 [`VCS` 小节](#vcs)所列的省略条件时     |
 | `Source` / `SourceN` / `%sourcelist`                                  | 软件包需要源码文件或其他 source input 时     |
 | `BuildArch`                                                           | 软件包需要覆盖默认目标架构行为时                |
 | `BuildSystem`                                                         | Spec 使用声明式构建系统机制时               |
@@ -256,15 +256,17 @@ License:        <SPDX-license-expression>
 
 1. `VCS` 应当为源代码仓库链接，用于定位源代码位置。
 
-2. 若 `URL` 已为源代码仓库链接，则 `VCS` 可以省略。
+2. 若可通过相应语言生态的 API 查询所打包模块的上游发布版本，则 Spec 可以省略 `VCS`，也无需写入 `# VCS: No VCS link available` 注释。例如，Perl 模块可以通过 MetaCPAN 查询，Python 项目可以通过 PyPI 查询，Rust crate 可以通过 crates.io 查询，Go 模块可以通过 Go module proxy 查询。
 
-3. 若不存在可用的源代码仓库链接，则必须在 `VCS` 字段位置写入以下注释 (`# VCS:` 前缀必须保留):
+3. 若 `URL` 已为源代码仓库链接，则 `VCS` 可以省略。
+
+4. 若以上省略条件均不适用，且不存在可用的源代码仓库链接，则必须在 `VCS` 字段位置写入以下注释 (`# VCS:` 前缀必须保留):
 
 ```specfile
 # VCS: No VCS link available
 ```
 
-4. 当源代码托管于 Git 仓库时，`VCS` 应当使用可克隆链接，例如:
+5. 当源代码托管于 Git 仓库时，`VCS` 应当使用可克隆链接，例如:
 
 ```specfile
 VCS:            git:https://git.example.org/project.git
