@@ -17,7 +17,7 @@ slug: /guide/how-to-install/server
 
 我们对于所有的镜像文件都提供了安装映像的基于 SHA256 算法的校验和。您可以使用任何支持该算法的检验工具来检查文件校验和是否正确。
 
-如果您正在使用的系统上安装了 sha256sum 命令，则可以将校验和文件放在安装映像的同一个目录下，然后运行一下命令来验证:
+如果您正在使用的系统上安装了 sha256sum 命令，则可以将校验和文件放在安装映像的同一个目录下，然后运行以下命令来验证:
 
 ```bash
 sha256sum openruyi-xxxx.xx-Server-dvd.iso
@@ -29,7 +29,7 @@ sha256sum openruyi-xxxx.xx-Server-dvd.iso
 
 * 准备一张 DVD 或一个 USB 闪存盘 (U 盘)，用于刷写 ISO 安装镜像。
 
-  * 如果您在 SG2044 上安装，可以准备一条 NVMe 固态硬盘，用于刷写 ISO 安装镜像。.时，需要准备一个 SD 卡，用于刷写 [EDK2 固件](https://github.com/revyos/firmware-sg204x/releases/download/20260212/firmware_edk2-sg2044-single-revyos_6.18.y-sg204x-v1.8.1-rva23.img)。
+  * 如果您在 SG2044 上安装，可以准备一条 NVMe 固态硬盘，用于刷写 ISO 安装镜像。同时，需要准备一张 SD 卡，用于刷写 [EDK2 固件](https://github.com/revyos/firmware-sg204x/releases/download/20260212/firmware_edk2-sg2044-single-revyos_6.18.y-sg204x-v1.8.1-rva23.img)。
 
 * 准备一个磁盘用于安装 openRuyi 系统。注意，该盘的内容会被覆盖，请提前备份数据。
 
