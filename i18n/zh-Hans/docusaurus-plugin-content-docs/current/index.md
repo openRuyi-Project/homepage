@@ -44,6 +44,8 @@ sidebar_position: 1
 
 * [语言包](/docs/guide/packaging-guidelines/LangPacks): 多语言支持的放置规范。
 
+* [KDE 软件包升级规则](/docs/guide/packaging-guidelines/KDEPackageUpgrades) 说明了哪些包必须同步升级，以及何时需要 desktop 组批准。
+
 ## 🧪 质量门禁与审阅
 
 了解软件包在合并前需要通过的自动化检查与人工审计策略。

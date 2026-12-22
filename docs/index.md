@@ -44,6 +44,8 @@ These are the core principles of packaging. All packages should follow the [open
 
 * [Language Packs](/docs/guide/packaging-guidelines/LangPacks): Apply placement conventions to enable multilingual support.
 
+* [KDE Package Upgrade Rules](/docs/guide/packaging-guidelines/KDEPackageUpgrades) covers coordinated upgrades and exceptions that require desktop team approval.
+
 ## 🧪 Quality Gates and Review
 
 Learn about the automated checks and manual review policies that packages must pass before the review team merges them.
