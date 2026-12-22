@@ -1,0 +1,2243 @@
+---
+title: openRuyi 2027 LTS RC0 发布
+authors: [z572]
+tags: [release]
+image: /img/openRuyi-social-card.png
+date: 2026-12-22
+slug: 2026-12/2027-lts-rc0-release
+---
+
+我们很高兴地宣布，openRuyi 首个长期支持版本 (LTS) 的预览版 RC0 现已发布。未来的 LTS 正式版预计将提供长达 15 个月的维护支持。
+
+本次更新改进了 RISC-V 平台支持与性能、桌面和 AI 的日常可用性，以及 OpenSSL 4 与 Python 3.15 的基础栈升级。
+
+{/* truncate */}
+
+## 一、RISC-V：平台支持与工作负载能力继续增强
+
+* **内核与板卡支持**。主线上游内核从 `7.2.6` 更新到 `7.3.8`，LTS 从 `6.18.54` 更新到 `6.18.67`，补丁集分别更新到 `ruyi/v7.3.8-3` 和 `ruyi/v6.18.67-2`。内核更新同时带来一批平台支持：主线新增 Eswin EIC7702 SOM560/D560、HiFive Premier P550 的 1.6 GHz CPU OPP、SpacemiT K3 的 PMIC/MicroSD、T-HEAD TH1520 的 ACLINT/HS400 eMMC、Sophgo SRD3-10 的 PHY 延时等支持；LTS 还回合了 StarFive JH7110 的 cache 支持。这些支持直接改善相关板卡的 PCIe、USB、存储、显示和网络可用性。
+
+* **内核稳定性与虚拟化增强**。内核补丁集完成了 RISC-V KVM 在 vCPU 跨物理 CPU 迁移时的地址翻译缓存（TLB）同步与虚拟化控制寄存器（CSR）恢复，并针对 SpacemiT X100 的 HTVAL（客户机页错误地址上报）行为完成适配；同时改进 PCI BAR write-combining mmap 和 `cm.push` 指令处理。
+
+* **组件升级与能力提升**。RPM 更新到 `6.1.0`，包管理兼容性同步提升；GCC 16 更新到 `16.2.1`，修复 VLS 元素对齐（PR target/127597）；Go 更新到 `1.27.4`，修复 CVE-2026-97032、CVE-2026-97033、CVE-2026-97040，并回合 Zvk AES/SHA-2 与索引优化；Rust 更新到 `1.99.1`，使用 LLVM 23；DPDK 升级至 `26.11`，引入 RISC-V FIB 向量查找和 LPM 标量批量查找优化。openRuyi 进一步集成 Zbc CRC 加速与 Zawrs 支持，并启用小块内存复制优化。
+
+* **虚拟化与二进制兼容**。QEMU `11.1.2` 提升 RISC-V KVM SMP 客户机热迁移稳定性；新增 `box64 0.4.4`，可在 RISC-V 上通过动态重编译运行 x86_64 程序。
+
+* **基础库与存储优化**。zlib-ng 改进 RVV 解压兼容性，rocksdb 增强 RISC-V 上的运行稳定性。
+
+## 二、桌面与 AI：日常可用性进一步提升
+
+* **桌面栈与登录链路**。KDE Plasma `6.8.2`、KDE Frameworks `6.32.0`、Qt `6.12.1` 完成整套刷新；`plasma-login-manager` 增加 openRuyi PAM 配置，`plasma-desktop` 将 SDDM Breeze 主题拆分为 `sddm-breeze`，`openruyi-desktop-setup-kde` 明确要求显示管理器，登录链路更完整；同时新增 `greetd`/`gtkgreet` 作为轻量登录方案。
+
+* **应用与多媒体**。LibreOffice `26.8.2` 及整套导入过滤器库加入发行版，fwupd `2.1.8` 与 `fwupd-efi 1.8` 为支持 UEFI/OVMF 固件更新的 RISC-V 平台提供固件更新能力；WirePlumber `0.5.19` 与 bluedevil 补齐音频和蓝牙支持；Noctalia `5.7.0` 提供可定制的 Wayland 桌面界面。Firefox `159.0`、FFmpeg `9.0.2`、Mesa `26.3.1`、Wayland `1.26.0` 则补齐浏览器、多媒体和图形基础。
+
+* **AI 工具链**。PyTorch `2.15.0`、torchvision `0.29.2`、torchaudio `2.11.0` 同步更新；新增 `python-torch-ruyiai`、`python-tilelang-ruyiai` 和 `buddy-mlir 0.1.4`，形成 RuyiAI 相关构建组合，并推进 Triton 更新至 `3.9.0`，CPU 后端接入 Buddy LLVM 工具链，并与 GPU 后端统一 LLVM/MLIR 源码基线。推理侧，vLLM `0.27.1`、Ollama `0.40.7`、llama-cpp `0.4.1`、Transformers `5.12.1`、Diffusers `0.38.0`、PaddlePaddle `3.3.1` 同步更新。围绕 Python 3.15 和 OpenSSL 4 的基础栈升级，推进 AI 框架及相关依赖的构建与运行时兼容性适配。
+
+## 三、基础栈升级：OpenSSL 4 与 Python 3.15
+
+* **OpenSSL 4 升级**。OpenSSL 从 `3.6.3` 升级到 `4.1.0`，这是 ABI/行为层面的大版本变化；发行版保留 `openssl-3 3.6.5` 兼容包，为仍依赖 OpenSSL 3 的组件提供平滑过渡。Python、krb5、gRPC、Node.js、socat、mtd-utils、libwebsockets、python-cryptography 等已完成 OpenSSL 4 适配；`qt6-qtopcua`（Qt OPC UA）与 `dotnet10.0-bin`（.NET 预编译 SDK）继续使用 `openssl-3` `3.6.5` 兼容包过渡。
+
+* **Python 3.15 与运行时更新**。Python 默认版本提升到 `3.15.2`，`python-rpm-macros` 同步更新；Python 3.15 带来 `ssl.PROTOCOL_TLSv1*` 等 API 变化，pbr、Setuptools、meson-python、httplib2、cloud-init 等包已完成兼容更新。LLVM 新增 `23.1.7`，`llvm-defaults` 切换到 23，`llvm-snapshot` 进入 LLVM 24；OpenJDK 17/21/25（`17.0.21.9`/`21.0.13.9`/`25.0.5.8`）、Node.js `26.13.1`、PHP `8.5.12`、.NET `10.0.115` 跟进。
+
+## 用户可见的变化
+
+* **登录主题与桌面组件**：`sddm` 主题选择更灵活，Breeze 登录主题由独立 `sddm-breeze` 包提供（在 `sddm` + `plasma-desktop` 组合下会自动安装）；精简安装可单独安装 `sddm-breeze`。`openruyi-desktop-setup-kde` 现在要求安装 `sddm` 或 `plasma-login-manager` 之一，并依赖 `fonts-noto`，改善部分字符显示。
+
+* **管理员授权**：polkit 默认管理员组从空列表改为 `wheel`，wheel 用户执行特权操作时使用自己的密码完成认证，授权流程更清晰。
+
+* **网络接口命名**：`network/99-default.link` 改由 udev 拥有，无论是否使用 networkd，都可获得可预测的网络接口名。
+
+* **启动配置**：grub 提供 `/etc/default/grub` 并接入 `kernel-install`，内核安装与启动项配置有了统一入口。
+
+* **Java 命令**：OpenJDK 17/21/25 完成子包拆分，`java`/`javac`/`jconsole` 通过 alternatives 管理，运行时、开发、监控工具可独立选择。
+
+* **数据库扩展包名**：PostgreSQL 的 `postgresql-plpython3` 更名为 `postgresql-plpython`，升级时会自动替换旧包并保持兼容。
+
+* **图形与服务默认**：SDL2 启用 Wayland 后端；`mesa-gallium` 推荐 `mesa-vulkan-drivers`，Vulkan-only 驱动可正常使用；Samba 使用新的 `smb.conf` 安全默认值，chrony 自动创建状态和日志目录，PostgreSQL 启动超时改为不限制，为数据库恢复留出时间。
+
+## 同步推进
+
+云原生与服务端也保持同步更新：containerd `2.4.2`、Kata Containers `4.2.0`、etcd `3.7.2`、NATS Server `2.15.1` 完成安全与功能更新；Prometheus `3.13.1`、Firecracker `1.17.0`、docker-cli、buildx 等工具加入。服务端侧 PostgreSQL `19.0`（Meson/ECPG/PL/Perl/PL/Tcl/libpq OAuth）和 pgvector `0.8.7` 是重点，OpenLDAP `2.7.2`、nginx `1.31.9` 等同步刷新。
+
+发行工程继续完善：systemd `262.2`、DNF5 `5.4.9.0` 更新；`go-rpm-macros 0.4` 改进 Go 模块依赖打包，`rpm-config-openruyi` 增加 Waf 构建与工具链宏；`openruyi-linux-build` 完善内核 debuginfo 和开发包文件。
+
+## 安全更新
+
+本季度合入 114 项安全修复相关提交，通过版本升级和补丁回移完善发行版安全性。其中，93 个源包的更新记录明确涉及 277 个 CVE 编号和 372 个 GHSA 编号。以下软件包均已在本次发布中更新到修复版本；下表列出影响面较大的重点软件包，建议优先升级，完整漏洞编号见文末。
+
+| 软件包 | 修复后版本 | 修复规模 | 主要影响 |
+|---|---:|---|---|
+| `curl` | 8.23.0 | 20 CVE | 网络传输 |
+| `freerdp` | 3.34.1 | 11 CVE + 149 GHSA | 远程桌面 |
+| `rsync` | 3.5.2 | 31 CVE | 文件同步 |
+| `imagemagick` | 7.1.2.37 | 6 CVE + 48 GHSA | 图像解析 |
+| `nats-server` | 2.15.1 | 14 CVE + 14 GHSA | 消息队列 |
+| `cups` | 2.4.20 | 8 CVE + 18 GHSA | 打印服务 |
+| `python-gitpython` | 3.2.1 | 26 CVE | Git 操作 |
+| `python-pillow` | 13.0.0 | 19 CVE | 图像处理 |
+| `libheif` | 1.23.7 | 16 GHSA | 图像解码 |
+| `c-ares` | 1.34.9 | 1 CVE + 13 GHSA | DNS 解析 |
+| `etcd` | 3.7.2 | 5 CVE + 5 GHSA | 键值存储 |
+| `openssl` | 3.6.5 → 4.1.0 | 1 CVE（3.6.5 修复） | TLS/加密 |
+
+其中 `cups`、`openjdk`、`libmtp`、`lxc`、`open-iscsi`、`python-nltk`、`policycoreutils` 和 `capstone` 采用上游补丁修复；Node.js、NSS、PHP、OpenJDK、证书信任库等也完成安全更新；编号统计覆盖已明确列出的项。
+
+## 测试与升级
+
+本版本为 RC0 测试版，建议在测试环境通过 RC0 测试镜像或测试仓库安装/升级。Server、Container、Desktop、Zero 四种版本的镜像与下载信息以 [openRuyi release site](https://releases.openruyi.cn/departure/2027-rc0/rva23) 为准。欢迎在测试环境验证并反馈问题。
+
+## 附录
+
+### 完整安全修复清单
+
+以下为完整安全修复清单，按软件包列出漏洞编号和最终版本；编号清单按已明确列出的项汇总。
+
+<details>
+<summary>展开完整安全修复清单（93 个软件包，649 个漏洞编号）</summary>
+
+- `appstream`（1.2.3）：2 项（0 个 CVE、2 个 GHSA）——GHSA-64qx-44rq-v95p, GHSA-h9qg-h4mg-wmwx
+- `avahi`（0.9~rc5）：2 项（0 个 CVE、2 个 GHSA）——GHSA-4v6h-9g73-wm5j, GHSA-8pmv-23p5-92mw
+- `c-ares`（1.34.9）：14 项（1 个 CVE、13 个 GHSA）——CVE-2026-33630, GHSA-97vq-4mxv-7vhm, GHSA-cfcv-8v2j-qj6r, GHSA-fqh5-3x7m-wp44, GHSA-grv7-fq5q-9vfc, GHSA-jv8r-gqr9-68wj, GHSA-mw23-pfg6-2x9r, GHSA-ph6c-3cvx-mq6v, GHSA-pj7p-v3cw-hq66, GHSA-pjmc-gx33-gc76, GHSA-rf6g-ww74-97qh, GHSA-v33j-65h4-4ch8, GHSA-wpr3-8q3r-4q8c, GHSA-wrgc-prmw-27xh
+- `capstone`（5.0.9）：3 项（2 个 CVE、1 个 GHSA）——CVE-2026-55893, CVE-2026-55894, GHSA-5q63-4654-94v6
+- `containerd`（2.4.2）：3 项（2 个 CVE、1 个 GHSA）——CVE-2026-53493, CVE-2026-53495, GHSA-pg57-6jwg-q645
+- `cpp-httplib`（0.63.0）：1 项（1 个 CVE、0 个 GHSA）——CVE-2026-103930
+- `cups`（2.4.20）：26 项（8 个 CVE、18 个 GHSA）——CVE-2026-105326, CVE-2026-107655, CVE-2026-55453, CVE-2026-55467, CVE-2026-55480, CVE-2026-61702, CVE-2026-87875, CVE-2026-87876, GHSA-3mc2-9qgx-j5rx, GHSA-56v5-mj3w-4f59, GHSA-5cpc-rwrw-jp83, GHSA-7j85-5r23-xhvh, GHSA-8q78-mrwh-rm85, GHSA-f33q-qc2j-585m, GHSA-fw5x-gqfr-7jh7, GHSA-fw7q-ww8w-phx8, GHSA-g863-fq3c-86jm, GHSA-gj33-wxpv-6fgg, GHSA-hhw5-qqmc-p6rg, GHSA-hp44-ph36-rc52, GHSA-p6cf-j6h3-rcf7, GHSA-pwg4-pv39-8c22, GHSA-qqm8-4q5h-jg55, GHSA-w5p3-jrq8-wx4v, GHSA-w9hj-hq9p-m7f6, GHSA-wjc4-qhjr-5m5x
+- `curl`（8.23.0）：20 项（20 个 CVE、0 个 GHSA）——CVE-2026-107928, CVE-2026-107929, CVE-2026-18924, CVE-2026-80255, CVE-2026-82209, CVE-2026-86409, CVE-2026-86411, CVE-2026-86412, CVE-2026-86414, CVE-2026-87862, CVE-2026-87863, CVE-2026-87864, CVE-2026-92386, CVE-2026-92387, CVE-2026-92388, CVE-2026-92389, CVE-2026-92390, CVE-2026-92391, CVE-2026-92392, CVE-2026-94266
+- `dbus`（1.16.6）：5 项（5 个 CVE、0 个 GHSA）——CVE-2026-120749, CVE-2026-128886, CVE-2026-128987, CVE-2026-143951, CVE-2026-143952
+- `etcd`（3.7.2）：10 项（5 个 CVE、5 个 GHSA）——CVE-2026-33343, CVE-2026-33413, CVE-2026-44283, CVE-2026-73499, CVE-2026-73500, GHSA-6vch-q96h-7gc3, GHSA-q8m4-xhhv-38mg, GHSA-rfx7-8w68-q57q, GHSA-x35m-3gp4-4fh5, GHSA-xg4h-6gfc-h4m8
+- `exiv2`（0.28.9）：7 项（0 个 CVE、7 个 GHSA）——GHSA-3695-mjv8-3r52, GHSA-9v3x-mhg4-wwv2, GHSA-fgw8-p7pr-37cp, GHSA-hxph-pv7w-8649, GHSA-jcgh-p9v3-pw6j, GHSA-pwvq-9w4q-786w, GHSA-vg6c-9f6h-4x5q
+- `expat`（2.11.0）：6 项（6 个 CVE、0 个 GHSA）——CVE-2026-102633, CVE-2026-113351, CVE-2026-115506, CVE-2026-117610, CVE-2026-118370, CVE-2026-77214
+- `freerdp`（3.34.1）：160 项（11 个 CVE、149 个 GHSA）——CVE-2026-55191, CVE-2026-55192, CVE-2026-55194, CVE-2026-55564, CVE-2026-55648, CVE-2026-57156, CVE-2026-57157, CVE-2026-57158, CVE-2026-63652, CVE-2026-67306, CVE-2026-73242, GHSA-2557-79qc-6gfr, GHSA-262p-h989-vmpv, GHSA-26cc-wjh8-hjw6, GHSA-27m7-gwhh-6hhf, GHSA-2c6r-4pr4-9x8m, GHSA-2c9x-4gr7-hrwx, GHSA-2jfv-j3wx-5cg4, GHSA-2vf2-grvj-6g8x, GHSA-33gg-h66j-3697, GHSA-34hq-hwjw-q8v3, GHSA-3hf9-w6hr-hf9j, GHSA-3m9q-g533-rqjq, GHSA-3mq5-xh88-9v62, GHSA-3pg4-5r42-wxvj, GHSA-3rvr-qvx8-rj23, GHSA-43hh-p3vw-hfx3, GHSA-4464-r7qj-pgrx, GHSA-4g67-jhpc-q5xp, GHSA-4mpr-hmqx-83q8, GHSA-4qq4-qwxq-49m8, GHSA-4vh4-3pc3-32p7, GHSA-4ww8-3vqm-jgcf, GHSA-52xc-5973-w5vv, GHSA-57h7-vw2f-2f9x, GHSA-5cgr-vmp8-fmvj, GHSA-5j39-x36c-x9pm, GHSA-5qqp-5ffm-m3p9, GHSA-5wr6-8m8j-3h7f, GHSA-5xjc-c64q-m8r6, GHSA-66mr-7wc7-23vc, GHSA-6mpx-c8rj-whj5, GHSA-6p3w-fv52-cf24, GHSA-6rj3-rf6g-3vw5, GHSA-6vjv-4hm3-6698, GHSA-6wqx-rv3q-vcxp, GHSA-72qv-gcph-rfwf, GHSA-78jj-45vh-jpm5, GHSA-799q-hjgw-g55g, GHSA-7qw2-8h66-pvpw, GHSA-7vfc-chg9-q5r8, GHSA-83g2-gf92-5c4g, GHSA-87v8-2gwr-ww9j, GHSA-89c6-jjrw-96h4, GHSA-8g9g-hqqp-fw69, GHSA-8jj2-67pg-j6mg, GHSA-8rjm-m7xg-mg6m, GHSA-8rpr-jjjg-5qv6, GHSA-8v6m-2cmc-chx9, GHSA-8xqm-wp3f-rfp9, GHSA-93g7-296p-j77j, GHSA-945c-qq5h-jqwp, GHSA-96rv-gf42-7wq9, GHSA-97pf-pwp3-2wrv, GHSA-983v-jp34-f3fm, GHSA-996j-34w6-5hgm, GHSA-99p4-8j24-wvj4, GHSA-9qqc-m43j-g4r2, GHSA-9qr4-rgq4-jfp8, GHSA-c3rh-2hv6-7hf2, GHSA-c426-ppvf-jpfg, GHSA-c49c-xm94-5qf3, GHSA-c5gr-hmqp-pwj4, GHSA-cg4f-57hc-v7w7, GHSA-chh2-527f-x255, GHSA-cj9v-h4hq-29jr, GHSA-cmgx-558f-vh67, GHSA-cq4m-gwc5-w8rc, GHSA-cx9c-q4jc-wm6c, GHSA-f27x-frr8-j9hc, GHSA-f3vg-h45x-6wgf, GHSA-f46f-pxh9-w2rh, GHSA-f4pf-pgp4-f2r3, GHSA-f526-rq4j-5ch8, GHSA-f53w-3364-jr35, GHSA-f554-v4xw-5j39, GHSA-f5p6-88mh-59vg, GHSA-ffjr-p229-hpch, GHSA-fg78-v8j5-8697, GHSA-fqcj-rwww-2498, GHSA-fqw6-jf2h-6fj6, GHSA-g4wg-67xq-8q53, GHSA-g8jw-gv54-r94p, GHSA-grvc-qhhp-7h6m, GHSA-gvq8-v2fm-ffxv, GHSA-h44v-39x6-9xvg, GHSA-h7fx-22wv-4cg8, GHSA-hg4r-vv53-vwf8, GHSA-hgj8-g595-wfc6, GHSA-hqf8-95c7-6r92, GHSA-hw7p-5h2r-83gq, GHSA-hxw3-57rq-3v4m, GHSA-j536-qc58-pmf8, GHSA-j5mq-3349-gwmm, GHSA-jgw9-wqvx-j495, GHSA-jhv5-m83m-hxhq, GHSA-jhxw-3hj9-9hqh, GHSA-jm8r-22j6-4m4v, GHSA-jp2r-gm4v-wvq2, GHSA-jq25-3374-4262, GHSA-jqf4-4p68-4p43, GHSA-m37j-jcr2-8gcc, GHSA-m59q-wm7v-mp57, GHSA-m7g5-gw57-cwcr, GHSA-m7xq-5f7v-hjvw, GHSA-m85m-3qxv-63h5, GHSA-m998-cvfm-9444, GHSA-mqxv-c882-m8w9, GHSA-mwwh-mhp9-q7vm, GHSA-pfxq-3qmw-8vjx, GHSA-pg3f-chj4-mrw6, GHSA-ph3q-f9w8-7jf3, GHSA-pjqx-v446-x7fc, GHSA-pjxv-5j98-cqx4, GHSA-pvgq-84w2-93ph, GHSA-pw4j-ff39-9vjm, GHSA-q56j-jjh6-38jf, GHSA-q6pp-28g8-xqjc, GHSA-q82v-5wjg-6h57, GHSA-q9p9-j22r-577p, GHSA-qjwp-c855-hc69, GHSA-qmvw-52ph-q5pv, GHSA-qpfh-m9w6-xf2x, GHSA-qq23-mqmv-pc65, GHSA-qw7w-hhxq-763c, GHSA-r387-jjq3-87hv, GHSA-r9pv-ffph-6gg6, GHSA-rrp5-666j-g6gp, GHSA-v3q2-qjvf-7rqw, GHSA-v649-94v2-p72q, GHSA-v85m-wg84-5ffh, GHSA-v89x-pc32-hqr7, GHSA-vqxm-9w7c-hvvx, GHSA-vxp3-7g6q-rq2w, GHSA-w897-ffhv-5j7g, GHSA-w9qg-g24r-77f6, GHSA-wffv-rjv2-h2x2, GHSA-wg7g-gx9g-r96c, GHSA-whq8-c3v3-p8v8, GHSA-x26g-fp9v-c2pg, GHSA-x4x6-2hrm-hvq9, GHSA-x7v6-xfx3-52j6, GHSA-x7v7-9jp5-wqj2, GHSA-x7w3-32ch-x2jq, GHSA-x8vp-ff7m-294g, GHSA-xc85-4mqc-xgcx, GHSA-xf45-j844-588v, GHSA-xjhw-2r55-m95g, GHSA-xm53-352c-57jw, GHSA-xq87-9rrm-6wqw
+- `fzf`（0.75.0）：2 项（1 个 CVE、1 个 GHSA）——CVE-2026-53433, GHSA-mvmf-94v6-879g
+- `gi-docgen`（2025.5）：1 项（1 个 CVE、0 个 GHSA）——CVE-2025-11687
+- `go`（1.27.4）：3 项（3 个 CVE、0 个 GHSA）——CVE-2026-97032, CVE-2026-97033, CVE-2026-97040
+- `harfbuzz`（15.1.0）：2 项（1 个 CVE、1 个 GHSA）——CVE-2026-22693, GHSA-q4gc-p4hh-3765
+- `hdf5`（2.2.0）：2 项（1 个 CVE、1 个 GHSA）——CVE-2026-26197, GHSA-rcvx-8cv8-5xqc
+- `imagemagick`（7.1.2.37）：54 项（6 个 CVE、48 个 GHSA）——CVE-2026-106564, CVE-2026-106565, CVE-2026-106566, CVE-2026-106568, CVE-2026-106569, CVE-2026-106570, GHSA-233r-2p53-wqf5, GHSA-3429-f84m-8qhw, GHSA-462x-739v-qvq2, GHSA-4wfv-467j-fqh9, GHSA-5222-mhv9-26rg, GHSA-528x-2384-jmxp, GHSA-58h4-rwr6-wj72, GHSA-5j8x-vq8c-vrp9, GHSA-5jf2-9gcp-q234, GHSA-69jx-j2x2-g5w4, GHSA-6p6q-wfrv-ffhh, GHSA-79p5-w6jv-r997, GHSA-7q74-r26w-fwcx, GHSA-7r5g-p7ff-jgcp, GHSA-83w9-w85j-h9jc, GHSA-8ghq-p369-g395, GHSA-8w9c-hj38-8pf9, GHSA-8x3v-wr32-qqh4, GHSA-8xmr-6q99-c4x8, GHSA-9f9w-84g3-vp2c, GHSA-c2qq-jqw7-q4mx, GHSA-cvgp-q487-j22w, GHSA-f32c-2v6j-wvh5, GHSA-f983-243h-9x4r, GHSA-fp46-842c-2v83, GHSA-g5j8-ff59-wp88, GHSA-h3qx-937j-245g, GHSA-h499-883p-vph8, GHSA-hvwf-wmm6-hvc3, GHSA-j39j-wmxg-j8mv, GHSA-j657-rmv3-4m94, GHSA-jjp4-3fwf-393j, GHSA-jph3-37cg-79wg, GHSA-m938-565c-h9qf, GHSA-pmqj-84pr-qc7c, GHSA-pwpf-8799-94cj, GHSA-qq8x-fq3x-43h4, GHSA-rvv7-5mh8-vcfc, GHSA-v2x3-wpmg-c4w6, GHSA-v5f5-4v9x-p3f2, GHSA-v9q4-cm37-q2jm, GHSA-vv56-wmgw-m36w, GHSA-vxwm-jfjc-3r4x, GHSA-w288-jj5x-hhvp, GHSA-w68r-6fmr-cvg4, GHSA-x258-xjqf-6j3f, GHSA-x48p-6655-8qgv, GHSA-xxrx-rjp3-27rj
+- `kata-containers`（4.2.0）：3 项（2 个 CVE、1 个 GHSA）——CVE-2026-50540, CVE-2026-77176, GHSA-7fhf-v3p3-rp56
+- `libheif`（1.23.7）：16 项（0 个 CVE、16 个 GHSA）——GHSA-3gwx-cjv4-jr74, GHSA-6fqc-p7r8-2g36, GHSA-86ch-j429-fpr2, GHSA-8p2c-9wv4-rx4p, GHSA-9c75-9g8r-4728, GHSA-fcmw-5764-7rq8, GHSA-h4h8-qgvc-m7r2, GHSA-hqpw-h8p6-22q9, GHSA-hvwh-xpj6-ph5x, GHSA-q492-cfcm-895h, GHSA-q7mw-2fmm-5q94, GHSA-qfj5-c4pq-q998, GHSA-qwpf-5wf7-r996, GHSA-v5rj-g4wv-j5w3, GHSA-v8qw-hwjv-44hw, GHSA-vv35-6hxg-95x8
+- `libical`（4.0.7）：1 项（1 个 CVE、0 个 GHSA）——CVE-2026-111269
+- `libmtp`（1.1.23）：1 项（0 个 CVE、1 个 GHSA）——GHSA-xxpf-r976-wg8r
+- `librabbitmq`（0.18.1）：5 项（2 个 CVE、3 个 GHSA）——CVE-2026-44235, CVE-2026-44236, GHSA-5fp7-wg2f-hhgp, GHSA-hfjv-vcp3-39wh, GHSA-jgjf-7fwf-f3c7
+- `libvirt`（12.9.0）：3 项（3 个 CVE、0 个 GHSA）——CVE-2026-18917, CVE-2026-77158, CVE-2026-77159
+- `libyang`（6.4.13）：12 项（0 个 CVE、12 个 GHSA）——GHSA-35vv-9j9j-569j, GHSA-3cpx-8f5j-mqm9, GHSA-78mc-jpwv-8hhm, GHSA-8j83-7rfx-jcgh, GHSA-94p8-8xvc-7rv4, GHSA-gq4m-f2c5-w2mp, GHSA-h3m6-jj5c-wcr7, GHSA-hr48-qwgp-86fx, GHSA-hxxc-fch7-62jm, GHSA-mq87-gwqp-w3v8, GHSA-wq36-9mxr-22hg, GHSA-x4rw-8p9g-8jmp
+- `libzip`（1.12.1）：1 项（0 个 CVE、1 个 GHSA）——GHSA-m3wq-j48p-jxwh
+- `llama-cpp`（0.4.1）：2 项（2 个 CVE、0 个 GHSA）——CVE-2025-53630, CVE-2026-21869
+- `lxc`（7.0.0）：2 项（1 个 CVE、1 个 GHSA）——CVE-2026-100395, GHSA-4xwm-pr6h-55r8
+- `mtools`（4.0.50）：1 项（1 个 CVE、0 个 GHSA）——CVE-2026-118384
+- `multipath-tools`（0.15.1）：7 项（0 个 CVE、7 个 GHSA）——GHSA-g5mh-253r-jjw5, GHSA-gr7q-prfc-q636, GHSA-hj7j-qr9h-5fv6, GHSA-hmcm-9cq4-r2xm, GHSA-p6rh-9x9j-3hvx, GHSA-pvp6-c9p3-25fp, GHSA-pxwh-g75c-95pc
+- `nats-server`（2.15.1）：28 项（14 个 CVE、14 个 GHSA）——CVE-2026-27571, CVE-2026-27889, CVE-2026-29785, CVE-2026-33215, CVE-2026-33216, CVE-2026-33217, CVE-2026-33218, CVE-2026-33219, CVE-2026-33222, CVE-2026-33223, CVE-2026-33246, CVE-2026-33247, CVE-2026-33248, CVE-2026-33249, GHSA-3f24-pcvm-5jqc, GHSA-52jh-2xxh-pwh6, GHSA-55h8-8g96-x4hj, GHSA-8m2x-3m6q-6w8j, GHSA-8r68-gvr4-jh7j, GHSA-9983-vrx2-fg9c, GHSA-fcjp-h8cc-6879, GHSA-jxxm-27vp-c3m5, GHSA-pq2q-rcw4-3hr6, GHSA-pwx7-fx9r-hr4h, GHSA-qrvq-68c2-7grw, GHSA-v722-jcv5-w7mc, GHSA-vprv-35vv-q339, GHSA-x6g4-f6q3-fqvv
+- `nginx`（1.31.9）：10 项（10 个 CVE、0 个 GHSA）——CVE-2026-113425, CVE-2026-118899, CVE-2026-120967, CVE-2026-120993, CVE-2026-121810, CVE-2026-123007, CVE-2026-123633, CVE-2026-123634, CVE-2026-123640, CVE-2026-125283
+- `ngtcp2`（1.25.0）：1 项（1 个 CVE、0 个 GHSA）——CVE-2026-40170
+- `ollama`（0.40.7）：2 项（1 个 CVE、1 个 GHSA）——CVE-2026-7482, GHSA-x8qc-fggm-mpqg
+- `open-iscsi`（2.1.13）：1 项（0 个 CVE、1 个 GHSA）——GHSA-34x6-w2v9-6h68
+- `openssl`（4.1.0）：1 项（1 个 CVE、0 个 GHSA）——CVE-2026-84782
+- `PackageKit`（1.4.0）：7 项（1 个 CVE、6 个 GHSA）——CVE-2026-19816, GHSA-6695-qjj5-533m, GHSA-6759-8c43-4xrv, GHSA-fxmg-p3cq-q6qf, GHSA-gmhf-fxfx-m2w9, GHSA-pwvr-2q5v-xvw4, GHSA-x282-cq95-f96w
+- `patch`（2.8.1）：1 项（1 个 CVE、0 个 GHSA）——CVE-2026-115207
+- `pcre2`（10.49）：1 项（1 个 CVE、0 个 GHSA）——CVE-2026-103111
+- `policycoreutils`（3.11）：1 项（1 个 CVE、0 个 GHSA）——CVE-2026-19079
+- `ppp`（2.5.5）：5 项（0 个 CVE、5 个 GHSA）——GHSA-3v58-8x3r-rc9w, GHSA-626q-hc9r-2crc, GHSA-frhv-j822-2pvx, GHSA-gh98-jhjg-3hcm, GHSA-rwr9-4vx8-vc35
+- `python-aiohttp`（3.14.5）：3 项（3 个 CVE、0 个 GHSA）——CVE-2026-59881, CVE-2026-69243, CVE-2026-69244
+- `python-aioquic`（1.7.2）：6 项（0 个 CVE、6 个 GHSA）——GHSA-3rvc-8xp6-h4gm, GHSA-5687-g255-xw8g, GHSA-9226-6xjc-x3m7, GHSA-9hhx-9x9j-wqhp, GHSA-h8mc-wx9w-hj5j, GHSA-vcj8-2mvf-58m8
+- `python-anyio`（4.15.1）：2 项（0 个 CVE、2 个 GHSA）——GHSA-5p39-cfhj-2xmp, GHSA-82r6-8w77-94w6
+- `python-asyncssh`（2.24.1）：3 项（3 个 CVE、0 个 GHSA）——CVE-2026-54590, CVE-2026-54591, CVE-2026-62949
+- `python-authlib`（1.9.3）：10 项（9 个 CVE、1 个 GHSA）——CVE-2026-114614, CVE-2026-114615, CVE-2026-114616, CVE-2026-114617, CVE-2026-114618, CVE-2026-114619, CVE-2026-114620, CVE-2026-116672, CVE-2026-96760, GHSA-gp2m-377p-m4j3
+- `python-cloudpathlib`（0.25.0）：1 项（0 个 CVE、1 个 GHSA）——GHSA-r4f8-3xc4-c8vw
+- `python-cryptography`（50.0.2）：1 项（1 个 CVE、0 个 GHSA）——CVE-2026-69247
+- `python-django`（5.2.17）：8 项（8 个 CVE、0 个 GHSA）——CVE-2026-35193, CVE-2026-48587, CVE-2026-48588, CVE-2026-53877, CVE-2026-53878, CVE-2026-6873, CVE-2026-7666, CVE-2026-8404
+- `python-dnspython`（2.9.1）：1 项（1 个 CVE、0 个 GHSA）——CVE-2026-114605
+- `python-fsspec`（2026.6.0）：1 项（0 个 CVE、1 个 GHSA）——GHSA-27vj-qcqg-25rc
+- `python-gitpython`（3.2.1）：26 项（26 个 CVE、0 个 GHSA）——CVE-2026-67322, CVE-2026-67323, CVE-2026-67324, CVE-2026-67325, CVE-2026-69097, CVE-2026-73619, CVE-2026-73620, CVE-2026-73621, CVE-2026-73622, CVE-2026-73623, CVE-2026-73624, CVE-2026-73625, CVE-2026-76217, CVE-2026-76218, CVE-2026-76219, CVE-2026-76220, CVE-2026-76221, CVE-2026-76222, CVE-2026-78675, CVE-2026-78676, CVE-2026-78677, CVE-2026-78678, CVE-2026-78679, CVE-2026-87817, CVE-2026-87818, CVE-2026-87819
+- `python-graphql-core`（3.2.13）：2 项（0 个 CVE、2 个 GHSA）——GHSA-r77w-qph3-7vf8, GHSA-vj8h-fx38-h3vc
+- `python-h2`（4.4.1）：1 项（1 个 CVE、0 个 GHSA）——CVE-2026-71554
+- `python-httplib2`（0.32.0）：1 项（1 个 CVE、0 个 GHSA）——CVE-2026-59939
+- `python-hydra-core`（1.3.8）：3 项（1 个 CVE、2 个 GHSA）——CVE-2026-68508, GHSA-c3wx-c55w-pxjq, GHSA-wf6j-7hvr-gr93
+- `python-joserfc`（1.8.0）：2 项（2 个 CVE、0 个 GHSA）——CVE-2026-119283, CVE-2026-119284
+- `python-jupyter-server`（2.21.1）：1 项（1 个 CVE、0 个 GHSA）——CVE-2026-86049
+- `python-langchain`（1.3.9）：1 项（1 个 CVE、0 个 GHSA）——CVE-2026-55443
+- `python-langgraph-sdk`（0.4.11）：1 项（0 个 CVE、1 个 GHSA）——GHSA-fvww-7h3r-vfhp
+- `python-linkify-it-py`（2.2.0）：1 项（0 个 CVE、1 个 GHSA）——GHSA-8m2q-wq3r-6hq8
+- `python-multidict`（7.2.1）：1 项（1 个 CVE、0 个 GHSA）——CVE-2026-104874
+- `python-nltk`（3.10.4）：1 项（1 个 CVE、0 个 GHSA）——CVE-2026-81726
+- `python-oauthlib`（4.0.1）：4 项（4 个 CVE、0 个 GHSA）——CVE-2026-118669, CVE-2026-49264, CVE-2026-49265, CVE-2026-49272
+- `python-opentelemetry-api`（1.45.2）：1 项（1 个 CVE、0 个 GHSA）——CVE-2026-114603
+- `python-paste`（3.11.0）：1 项（0 个 CVE、1 个 GHSA）——GHSA-vf89-fq68-57cx
+- `python-pillow`（13.0.0）：19 项（19 个 CVE、0 个 GHSA）——CVE-2026-25990, CVE-2026-40192, CVE-2026-42308, CVE-2026-42309, CVE-2026-42310, CVE-2026-42311, CVE-2026-54058, CVE-2026-54059, CVE-2026-54060, CVE-2026-55379, CVE-2026-55380, CVE-2026-55798, CVE-2026-59197, CVE-2026-59198, CVE-2026-59199, CVE-2026-59200, CVE-2026-59203, CVE-2026-59204, CVE-2026-59205
+- `python-pip`（26.2.2）：1 项（1 个 CVE、0 个 GHSA）——CVE-2026-13346
+- `python-pyasn1`（0.6.4）：3 项（3 个 CVE、0 个 GHSA）——CVE-2026-59884, CVE-2026-59885, CVE-2026-59886
+- `python-pyjwt`（2.15.1）：14 项（2 个 CVE、12 个 GHSA）——CVE-2026-101918, CVE-2026-102275, GHSA-2gx3-rcp4-g85q, GHSA-8wjv-2p76-3863, GHSA-9j54-fg26-wv3r, GHSA-9v7f-9g4p-ffgj, GHSA-ffc3-869f-jxw9, GHSA-hxm8-2xgr-2p9m, GHSA-jwrc-g2q2-pq5p, GHSA-p4g4-x82p-q773, GHSA-pxh4-856f-4h89, GHSA-r6x4-923q-g947, GHSA-w2cx-738m-mc7w, GHSA-w6j9-cwv2-h6wq
+- `python-pymongo`（4.19.0）：5 项（5 个 CVE、0 个 GHSA）——CVE-2026-106435, CVE-2026-88029, CVE-2026-96747, CVE-2026-96748, CVE-2026-96749
+- `python-python-discovery`（1.6.1）：1 项（0 个 CVE、1 个 GHSA）——GHSA-f7q5-7cq5-gvgh
+- `python-sagemaker`（3.26.0）：1 项（1 个 CVE、0 个 GHSA）——CVE-2026-83551
+- `python-sentence-transformers`（6.3.0）：1 项（1 个 CVE、0 个 GHSA）——CVE-2026-68770
+- `python-setuptools`（83.0.0）：1 项（1 个 CVE、0 个 GHSA）——CVE-2026-59890
+- `python-soupsieve`（2.9）：2 项（2 个 CVE、0 个 GHSA）——CVE-2026-85999, CVE-2026-86000
+- `python-sqlparse`（0.6.0）：5 项（5 个 CVE、0 个 GHSA）——CVE-2026-54284, CVE-2026-59893, CVE-2026-59894, CVE-2026-71491, CVE-2026-84305
+- `python-thrift`（0.25.0）：3 项（3 个 CVE、0 个 GHSA）——CVE-2026-41608, CVE-2026-43871, CVE-2026-66053
+- `python-tornado`（6.6）：8 项（3 个 CVE、5 个 GHSA）——CVE-2026-115927, CVE-2026-116577, CVE-2026-116578, GHSA-3hv7-mjh2-fv65, GHSA-c2m8-h5v5-343r, GHSA-c6v4-qj2h-f748, GHSA-chx6-46f5-w4vp, GHSA-v8g8-cp5j-42fg
+- `python-trio`（0.35.0）：1 项（0 个 CVE、1 个 GHSA）——GHSA-cfgw-hm5q-5rrv
+- `python-urllib3`（2.8.0）：3 项（3 个 CVE、0 个 GHSA）——CVE-2026-97687, CVE-2026-97688, CVE-2026-97689
+- `python-webob`（1.8.11）：1 项（1 个 CVE、0 个 GHSA）——CVE-2026-54770
+- `python-websockets`（17.4）：1 项（0 个 CVE、1 个 GHSA）——GHSA-6m5v-9gmr-5665
+- `python-xgrammar`（0.2.9）：2 项（0 个 CVE、2 个 GHSA）——GHSA-3gmq-qh92-5grm, GHSA-m5hf-r6jr-m4q6
+- `rsync`（3.5.2）：31 项（31 个 CVE、0 个 GHSA）——CVE-2026-53783, CVE-2026-53784, CVE-2026-53785, CVE-2026-53786, CVE-2026-53788, CVE-2026-53789, CVE-2026-53790, CVE-2026-53791, CVE-2026-53792, CVE-2026-53793, CVE-2026-53794, CVE-2026-53795, CVE-2026-53796, CVE-2026-53797, CVE-2026-53798, CVE-2026-53799, CVE-2026-53800, CVE-2026-53801, CVE-2026-53802, CVE-2026-53803, CVE-2026-70452, CVE-2026-70453, CVE-2026-70455, CVE-2026-70456, CVE-2026-70457, CVE-2026-70458, CVE-2026-70460, CVE-2026-70461, CVE-2026-70462, CVE-2026-70463, CVE-2026-70464
+- `simdutf`（9.3.3）：1 项（0 个 CVE、1 个 GHSA）——GHSA-pw55-7mm7-cvhh
+- `squashfuse`（0.6.5）：1 项（0 个 CVE、1 个 GHSA）——GHSA-jg98-58rj-3mcc
+- `sysrepo`（5.2.27）：7 项（0 个 CVE、7 个 GHSA）——GHSA-2m23-9xf3-7875, GHSA-4xcj-8x8p-v5v6, GHSA-58x8-gx85-4mm5, GHSA-5x77-3x79-g4r2, GHSA-6q23-x48h-hjg4, GHSA-hv5x-q5hg-cvrq, GHSA-qwj4-77w8-66v8
+- `udisks2`（2.11.2）：3 项（3 个 CVE、0 个 GHSA）——CVE-2026-26103, CVE-2026-26104, CVE-2026-7867
+- `unbound`（1.26.3）：11 项（11 个 CVE、0 个 GHSA）——CVE-2026-129515, CVE-2026-129554, CVE-2026-131913, CVE-2026-133557, CVE-2026-133569, CVE-2026-133572, CVE-2026-134904, CVE-2026-134909, CVE-2026-134912, CVE-2026-134918, CVE-2026-137154
+- `vim`（9.2.1201）：2 项（0 个 CVE、2 个 GHSA）——GHSA-4vf6-278g-hq7j, GHSA-x2w5-pj55-7hpc
+- `xdg-desktop-portal`（1.22.1）：3 项（0 个 CVE、3 个 GHSA）——GHSA-c5cf-79w8-pvfh, GHSA-cm83-2936-gxjm, GHSA-rqr9-jwwf-wxgj
+
+</details>
+
+### 包变更明细
+
+以下为完整包变更清单，包含版本更新、新增和清理；版本号以最终发布版本为准，Rust/Go/Python 依赖包也包含在内。
+
+<details>
+<summary>更新包列表（813 个）</summary>
+
+- PackageKit: 1.3.5 -> 1.4.0
+- SDL3: 3.4.2 -> 3.4.22
+- abseil-cpp: 20260526.0 -> 20260817.0
+- acpica: 20260408 -> 20260930
+- adwaita-icon-theme: 50.0 -> 51.0
+- appstream: 1.1.2 -> 1.2.3
+- appstream-glib: 0.8.3 -> 0.8.4
+- apr-util: 1.6.3 -> 1.6.6
+- atkmm: 2.28.4 -> 2.28.5
+- attr: 2.5.2 -> 2.6.0
+- audit: 4.1.4 -> 4.2.1
+- augeas: 1.14.1 -> 1.15.0
+- avahi: 0.9~rc4 -> 0.9~rc5
+- babl: 0.1.124 -> 0.1.128
+- bind: 9.20.15 -> 9.20.31
+- binutils: 2.46.0 -> 2.47+git20261210.ff656a7c4936
+- bpftrace: 0.26.1 -> 0.27.1
+- breeze: 6.7.4 -> 6.8.2
+- brotli: 1.2.0 -> 1.2.1
+- btrfs-progs: 6.19.1 -> 7.3
+- bubblewrap: 0.12.0 -> 0.13.1
+- c-ares: 1.34.6 -> 1.34.9
+- ca-certificates-mozilla: 2.84 -> 2.92
+- cairo: 1.18.4 -> 1.18.6
+- cairomm1.0: 1.14.5 -> 1.14.6
+- capstone: 5.0.6 -> 5.0.9
+- cc-switch-cli: 5.7.0 -> 5.11.1
+- ccid: 1.8.3 -> 1.8.4
+- ceph: 21.3.0+git20260917.35ae586 -> 21.3.0+git20261027.86c0b88
+- ceph-csi: 3.17.0 -> 3.18.2
+- chafa: 1.18.2 -> 1.18.3
+- chrony: 4.8 -> 4.9
+- clamav: 1.5.2 -> 1.5.5
+- clang-wrap: 0+git20260825.83227ac -> 0+git20261113.6f3e8e4
+- cmake: 4.3.2 -> 4.4.5
+- cmocka: 1.1.7 -> 2.0.2
+- containerd: 2.3.3 -> 2.4.2
+- cpp-httplib: 0.48.0 -> 0.63.0
+- cups: 2.4.19 -> 2.4.20
+- curl: 8.21.0 -> 8.23.0
+- dbus: 1.16.2 -> 1.16.6
+- debugedit: 5.3 -> 5.4
+- dhcpcd: 10.3.2 -> 10.5.3
+- discover: 6.7.4 -> 6.8.2
+- dnf5: 5.4.2.0 -> 5.4.9.0
+- dnsmasq: 2.92 -> 2.93
+- dotnet10.0: 10.0.112 -> 10.0.115
+- dotnet10.0-bin: 10.0.100 -> 10.0.110
+- dpdk: 25.07 -> 26.11
+- draco: 1.5.7 -> 1.5.9
+- dropbear: 2026.91 -> 2026.94
+- etcd: 3.6.6 -> 3.7.2
+- ethtool: 6.15 -> 7.2
+- exiv2: 0.28.8 -> 0.28.9
+- expat: 2.8.5 -> 2.11.0
+- falkon: 26.08.1 -> 26.08.3
+- fastfetch: 2.63.1 -> 2.72.0
+- ffmpeg: 8.1.2 -> 9.0.2
+- ffnvcodec: 13.0.19.0 -> 13.1.15.0
+- firefox: 155.0 -> 159.0
+- fontconfig: 2.17.1 -> 2.18.4
+- foot: 1.26.1 -> 1.28.0
+- freerdp: 3.26.0 -> 3.34.1
+- fuse3: 3.18.2 -> 3.18.3
+- fzf: 0.72.0 -> 0.75.0
+- gcc16: 16.2.0 -> 16.2.1+git20261211.245545e1d732
+- gdal: 3.13.1 -> 3.13.3
+- gdk-pixbuf: 2.44.6 -> 2.44.8
+- gegl: 0.4.68 -> 0.4.72
+- genext2fs: 1.5.0 -> 1.6.3
+- gi-docgen: 2025.4 -> 2025.5
+- glew: 2.2.0 -> 2.3.1
+- glib: 2.87.1 -> 2.90.2
+- glibc: 2.44+git20260918.1f5026241027 -> 2.44+git20261107.c5c6fc6f449d
+- glibmm2.4: 2.66.8 -> 2.66.10
+- gnupg: 2.5.20 -> 2.5.24
+- go: 1.27.1 -> 1.27.4
+- go-github-alibabacloud-go-tea: 1.1.19 -> 1.5.3
+- go-github-andybalholm-brotli: 1.2.4 -> 1.2.5
+- go-github-andybalholm-cascadia: 1.3.4 -> 1.3.5
+- go-github-anishathalye-porcupine: 1.3.0 -> 1.3.1
+- go-github-aperturerobotics-protobuf-go-lite: 0.18.0 -> 0.19.0
+- go-github-aws-aws-lambda-go: 1.55.0 -> 1.55.1
+- go-github-aws-smithy-go: 1.28.1 -> 1.28.2
+- go-github-azuread-microsoft-authentication-library-for-go: 1.9.0 -> 1.10.0
+- go-github-bazelbuild-rules-go: 0.62.0 -> 0.63.0
+- go-github-beevik-ntp: 1.5.0 -> 1.6.0
+- go-github-bmatcuk-doublestar-v4: 4.10.0 -> 4.10.2
+- go-github-bombsimon-logrusr-v4: 4.1.0 -> 4.2.0
+- go-github-brianvoe-gofakeit-v7: 7.17.0 -> 7.17.1
+- go-github-charmbracelet-x: 0+git20260204.d6a2763 -> 0+git20261128.ee8f503
+- go-github-cheggaaa-pb-v3: 3.1.7 -> 3.2.1
+- go-github-cli-go-gh-v2: 2.16.0 -> 2.17.0
+- go-github-cockroachdb-datadriven: 1.0.2 -> 1.0.3
+- go-github-containerd-go-cni: 1.1.9 -> 1.1.15
+- go-github-containerd-ttrpc: 1.2.9 -> 1.2.10
+- go-github-coreos-go-oidc-v3: 3.14.1 -> 3.21.0
+- go-github-cosnicolaou-pbzip2: 1.0.5 -> 1.0.6
+- go-github-cucumber-messages-go-v12: 12.0.0 -> 12.4.0
+- go-github-datadog-datadog-go-v5: 5.9.0 -> 5.9.1
+- go-github-deruina-timberjack: 1.4.6 -> 1.4.8
+- go-github-digitalocean-godo: 1.206.0 -> 1.215.0
+- go-github-dustin-go-humanize: 1.0.1 -> 1.1.0
+- go-github-ebitengine-purego: 0.11.0 -> 0.11.1
+- go-github-fxamacker-cbor-v2: 2.9.3 -> 2.9.4
+- go-github-gdamore-tcell-v3: 3.4.2 -> 3.5.0
+- go-github-gin-contrib-cors: 1.7.8 -> 1.7.9
+- go-github-go-openapi-errors: 0.22.8 -> 0.22.9
+- go-github-go-openapi-jsonpointer: 1.0.1 -> 1.0.2
+- go-github-go-openapi-jsonreference: 1.0.2 -> 1.0.3
+- go-github-go-playground-universal-translator: 0.18.1 -> 0.18.2
+- go-github-go-playground-validator-v10: 10.30.4 -> 10.30.5
+- go-github-google-s2a-go: 0.1.9 -> 0.1.10
+- go-github-gophercloud-gophercloud-v2: 2.14.0 -> 2.15.0
+- go-github-hashicorp-go-uuid: 1.0.3 -> 1.0.4
+- go-github-hashicorp-hcl-v2: 2.24.0 -> 2.25.0
+- go-github-hashicorp-memberlist: 0.6.0 -> 0.7.0
+- go-github-hashicorp-vault: 1.14.0 -> 1.23.0
+- go-github-hetznercloud-hcloud-go-v2: 2.47.0 -> 2.49.0
+- go-github-huandu-go-assert: 1.1.5 -> 1.1.6
+- go-github-huandu-xstrings: 1.5.0 -> 1.6.1
+- go-github-jsimonetti-rtnetlink-v2: 2.0.1 -> 2.2.0
+- go-github-klauspost-compress: 1.20.0 -> 1.20.1
+- go-github-knadh-koanf-v2: 2.3.6 -> 2.3.7
+- go-github-lesismal-nbio: 1.6.12 -> 1.7.0
+- go-github-lithammer-shortuuid-v4: 4.2.0 -> 4.3.0
+- go-github-mattn-go-shellwords: 1.0.14 -> 1.0.15
+- go-github-nats-io-nats.go: 1.41.2 -> 1.53.1
+- go-github-olekukonko-tablewriter: 1.1.4 -> 1.1.5
+- go-github-onsi-gomega: 1.43.0 -> 1.44.0
+- go-github-phuslu-lru: 1.0.23 -> 1.0.24
+- go-github-pierrec-lz4-v4: 4.1.29 -> 4.1.30
+- go-github-prometheus-common: 0.71.0 -> 0.72.0
+- go-github-prometheus-exporter-toolkit: 0.19.0 -> 0.20.0
+- go-github-puerkitobio-goquery: 1.12.0 -> 1.13.0
+- go-github-rabbitmq-amqp091-go: 1.14.0 -> 1.15.0
+- go-github-relvacode-iso8601: 1.7.0 -> 1.8.0
+- go-github-rivo-uniseg: 0.4.7 -> 0.4.7+git20261110.3a37041
+- go-github-rodaine-table: 1.3.1 -> 1.4.0
+- go-github-urfave-cli-v3: 3.11.0 -> 3.13.0
+- go-github-xhit-go-str2duration-v2: 2.1.0 -> 2.2.0
+- go-go-mau-util: 0.9.6 -> 0.11.0
+- go-gonum-v1-plot: 0.16.0 -> 0.17.0
+- go-google-api: 0.297.0 -> 0.299.0
+- go-google-api-support: 0.297.0 -> 0.299.0
+- go-google-grpc: 1.83.2 -> 1.84.0
+- go-googlecloud-go-auth-oauth2adapt: 0.2.8 -> 0.3.0
+- go-googlecloud-go-compute: 1.68.0 -> 1.70.0
+- go-googlecloud-go-compute-metadata: 0.9.0 -> 0.10.0
+- go-googlecloud-go-iam: 1.13.0 -> 1.14.0
+- go-googlecloud-go-logging: 1.19.1 -> 1.20.0
+- go-googlecloud-go-longrunning: 1.2.0 -> 1.3.0
+- go-googlecloud-go-monitoring: 1.30.0 -> 1.31.0
+- go-googlecloud-go-storage: 1.67.1 -> 1.68.0
+- go-googlecloud-go-trace: 1.16.0 -> 1.17.0
+- go-googlecloud-go-translate: 1.18.0 -> 1.19.0
+- go-gopkg-h2non-gock-v1: 1.1.2 -> 1.2.0
+- go-k8s-component-base: 0.36.0 -> 0.37.1
+- go-k8s-cri-api: 0.37.0 -> 0.37.1
+- go-k8s-cri-streaming: 0.37.0 -> 0.37.1
+- go-k8s-kms: 0.36.2 -> 0.37.1
+- go-k8s-streaming: 0.37.0 -> 0.37.1
+- go-maunium-go-mautrix: 0.26.3 -> 0.32.0
+- go-mongodb-mongo-driver: 1.17.3 -> 1.17.10
+- go-mvdan-sh-v3: 3.13.1 -> 3.14.1
+- go-opentelemetry-collector-component: 1.66.0 -> 1.67.0
+- go-opentelemetry-collector-confmap: 1.66.0 -> 1.67.0
+- go-opentelemetry-collector-confmap-xconfmap: 0.160.0 -> 0.161.0
+- go-opentelemetry-collector-consumer: 1.66.0 -> 1.67.0
+- go-opentelemetry-collector-consumer-consumertest: 0.160.0 -> 0.161.0
+- go-opentelemetry-collector-featuregate: 1.66.0 -> 1.67.0
+- go-opentelemetry-collector-internal-componentalias: 0.160.0 -> 0.161.0
+- go-opentelemetry-collector-internal-testutil: 0.160.0 -> 0.161.0
+- go-opentelemetry-collector-pdata: 1.66.0 -> 1.67.0
+- go-opentelemetry-collector-pipeline: 1.66.0 -> 1.67.0
+- go-opentelemetry-collector-processor: 1.66.0 -> 1.67.0
+- go-opentelemetry-otel: 1.44.0 -> 1.46.0
+- go-rpm-macros: 0.1 -> 0.4
+- go-uber-atomic: 1.11.0 -> 1.12.0
+- gpgme: 2.0.1 -> 2.3.1
+- graphite2: 1.3.14 -> 1.3.15
+- grpc: 1.82.1 -> 1.85.3
+- gtk3: 3.24.51 -> 3.24.52
+- gtkmm3: 3.24.10 -> 3.24.11
+- gzip: 1.14 -> 1.15
+- haproxy: 3.3 -> 3.5.0
+- harfbuzz: 12.1.0 -> 15.1.0
+- hdf5: 2.0.0 -> 2.2.0
+- htop: 3.5.1 -> 3.5.3
+- httpd: 2.4.68 -> 2.4.71
+- ibus: 1.5.33 -> 1.5.35
+- icu4c: 77.1 -> 79.1
+- imagemagick: 7.1.2.31 -> 7.1.2.37
+- iniparser: 4.2.6 -> 4.3.2
+- iperf: 3.21 -> 3.22.1
+- iproute2: 6.16.0 -> 7.2.0
+- json-c: 0.18 -> 0.19
+- jxrlib: 1.4.2 -> 1.4.7
+- kactivitymanagerd: 6.7.4 -> 6.8.2
+- kata-containers: 3.29.0 -> 4.2.0
+- kde-cli-tools: 6.7.4 -> 6.8.2
+- kde-gtk-config: 6.7.4 -> 6.8.2
+- kdecoration: 6.7.4 -> 6.8.2
+- kdsoap: 2.2.0 -> 2.3.0
+- kea: 3.1.4 -> 3.2.1
+- keepalived: 2.2.8 -> 2.4.3
+- kf6-attica: 6.29.0 -> 6.32.0
+- kf6-baloo: 6.29.0 -> 6.32.0
+- kf6-breeze-icons: 6.29.0 -> 6.32.0
+- kf6-extra-cmake-modules: 6.29.0 -> 6.32.0
+- kf6-frameworkintegration: 6.29.0 -> 6.32.0
+- kf6-karchive: 6.29.0 -> 6.32.0
+- kf6-kauth: 6.29.0 -> 6.32.0
+- kf6-kbookmarks: 6.29.0 -> 6.32.0
+- kf6-kcmutils: 6.29.0 -> 6.32.0
+- kf6-kcodecs: 6.29.0 -> 6.32.0
+- kf6-kcolorscheme: 6.29.0 -> 6.32.0
+- kf6-kcompletion: 6.29.0 -> 6.32.0
+- kf6-kconfig: 6.29.0 -> 6.32.0
+- kf6-kconfigwidgets: 6.29.0 -> 6.32.0
+- kf6-kcoreaddons: 6.29.0 -> 6.32.0
+- kf6-kcrash: 6.29.0 -> 6.32.0
+- kf6-kdbusaddons: 6.29.0 -> 6.32.0
+- kf6-kdeclarative: 6.29.0 -> 6.32.0
+- kf6-kded: 6.29.0 -> 6.32.0
+- kf6-kdesu: 6.29.0 -> 6.32.0
+- kf6-kdnssd: 6.29.0 -> 6.32.0
+- kf6-kdoctools: 6.29.0 -> 6.32.0
+- kf6-kfilemetadata: 6.29.0 -> 6.32.0
+- kf6-kglobalaccel: 6.29.0 -> 6.32.0
+- kf6-kguiaddons: 6.29.0 -> 6.32.0
+- kf6-kholidays: 6.29.0 -> 6.32.0
+- kf6-ki18n: 6.29.0 -> 6.32.0
+- kf6-kiconthemes: 6.29.0 -> 6.32.0
+- kf6-kidletime: 6.29.0 -> 6.32.0
+- kf6-kimageformats: 6.29.0 -> 6.32.0
+- kf6-kio: 6.29.0 -> 6.32.0
+- kf6-kirigami: 6.29.0 -> 6.32.0
+- kf6-kitemmodels: 6.29.0 -> 6.32.0
+- kf6-kitemviews: 6.29.0 -> 6.32.0
+- kf6-kjobwidgets: 6.29.0 -> 6.32.0
+- kf6-knewstuff: 6.29.0 -> 6.32.0
+- kf6-knotifications: 6.29.0 -> 6.32.0
+- kf6-knotifyconfig: 6.29.0 -> 6.32.0
+- kf6-kpackage: 6.29.0 -> 6.32.0
+- kf6-kparts: 6.29.0 -> 6.32.0
+- kf6-kpty: 6.29.0 -> 6.32.0
+- kf6-kquickcharts: 6.29.0 -> 6.32.0
+- kf6-krunner: 6.29.0 -> 6.32.0
+- kf6-kservice: 6.29.0 -> 6.32.0
+- kf6-kstatusnotifieritem: 6.29.0 -> 6.32.0
+- kf6-ksvg: 6.29.0 -> 6.32.0
+- kf6-ktexteditor: 6.29.0 -> 6.32.0
+- kf6-ktextwidgets: 6.29.0 -> 6.32.0
+- kf6-kunitconversion: 6.29.0 -> 6.32.0
+- kf6-kuserfeedback: 6.29.0 -> 6.32.0
+- kf6-kwallet: 6.29.0 -> 6.32.0
+- kf6-kwidgetsaddons: 6.29.0 -> 6.32.0
+- kf6-kwindowsystem: 6.29.0 -> 6.32.0
+- kf6-kxmlgui: 6.29.0 -> 6.32.0
+- kf6-modemmanager-qt: 6.29.0 -> 6.32.0
+- kf6-networkmanager-qt: 6.29.0 -> 6.32.0
+- kf6-prison: 6.29.0 -> 6.32.0
+- kf6-purpose: 6.29.0 -> 6.32.0
+- kf6-qqc2-desktop-style: 6.29.0 -> 6.32.0
+- kf6-solid: 6.29.0 -> 6.32.0
+- kf6-sonnet: 6.29.0 -> 6.32.0
+- kf6-syndication: 6.29.0 -> 6.32.0
+- kf6-syntax-highlighting: 6.29.0 -> 6.32.0
+- kf6-threadweaver: 6.29.0 -> 6.32.0
+- kglobalacceld: 6.7.4 -> 6.8.2
+- kinfocenter: 6.7.4 -> 6.8.2
+- kmenuedit: 6.7.4 -> 6.8.2
+- knighttime: 6.7.4 -> 6.8.2
+- konqueror: 26.08.1 -> 26.08.3
+- kpipewire: 6.7.4 -> 6.8.2
+- krb5: 1.22.2 -> 1.22.3
+- kscreen: 6.7.4 -> 6.8.2
+- kscreenlocker: 6.7.4 -> 6.8.2
+- ksystemstats: 6.7.4 -> 6.8.2
+- kwayland6: 6.7.4 -> 6.8.2
+- kwin: 6.7.4 -> 6.8.2
+- labwc: 0.20.1 -> 0.20.3
+- lame: 3.100 -> 4.0
+- layer-shell-qt: 6.7.4 -> 6.8.2
+- lerc: 4.1.1 -> 4.3.0
+- libavif: 1.4.0 -> 1.4.2
+- libcap: 2.76 -> 2.78
+- libconfig: 1.8.1 -> 1.8.3
+- libconfuse: 3.3 -> 3.4
+- libfastjson: 1.2304.0 -> 1.2609.0
+- libfyaml: 0.9.3 -> 0.9.6
+- libgcrypt: 1.11.2 -> 1.12.4
+- libgit2: 1.9.2 -> 1.9.7
+- libgpg-error: 1.58 -> 1.61
+- libheif: 1.23.4 -> 1.23.7
+- libical: 3.0.20 -> 4.0.7
+- libinput: 1.31.3 -> 1.32.0
+- libjpeg-turbo: 3.1.2 -> 3.2.1
+- libksba: 1.6.7 -> 1.8.1
+- libkscreen: 6.7.4 -> 6.8.2
+- libksysguard: 6.7.4 -> 6.8.2
+- libnotify: 0.8.7 -> 0.8.9
+- libp11: 0.4.13 -> 0.4.21
+- libpkgmanifest: 0.5.9 -> 0.6.2
+- libplasma: 6.7.4 -> 6.8.2
+- libpng: 1.6.58 -> 1.6.59
+- libqalculate: 5.9.0 -> 5.13.2
+- librabbitmq: 0.15.0 -> 0.18.1
+- libraw: 0.22.1 -> 0.22.3
+- librdkafka: 2.14.1 -> 2.16.0
+- librsvg: 2.62.3 -> 2.63.4
+- libsigc++2: 2.12.1 -> 2.12.2
+- libslirp: 4.9.1 -> 4.9.8
+- libssh: 0.11.5 -> 0.12.2
+- libtiff: 4.7.0 -> 4.7.2
+- libtpms: 0.10.2 -> 0.10.3
+- libudev-zero: 1.0.3 -> 1.0.5
+- liburing: 2.12 -> 2.15
+- libuv: 1.52.1 -> 1.53.0
+- libvirt: 12.2.0 -> 12.9.0
+- libwebsockets: 4.5.8 -> 5.1.0
+- libyang: 4.2.2 -> 6.4.13
+- libzip: 1.11.4 -> 1.12.1
+- lighttpd: 1.4.82 -> 1.4.85
+- linux: 7.2.6 -> 7.3.8
+- linux-firmware: 20260519 -> 20261019
+- linux-headers: 6.18.32 -> 7.3.5
+- linux-lts: 6.18.54 -> 6.18.67
+- llama-cpp: b10448 -> 0.4.1
+- lldpad: 1.1.0 -> 1.1.1
+- llvm-defaults: 22 -> 23
+- llvm-snapshot: 23.0.0~git20260701.c7e2809 -> 24.0.0~git20261204.fdcef9b
+- llvmir-converter: 0+git20260824.c1bb44c -> 0+git20260923.027f1dc
+- luajit: 2.1+openresty20260824 -> 2.1+openresty20261117
+- lvm2: 2.03.35 -> 2.03.44
+- lz4: 1.10.0 -> 1.11.1
+- mdevd: 0.1.8.1 -> 0.1.8.2
+- mesa: 26.2.2 -> 26.3.1
+- meson: 1.10.2 -> 1.12.1
+- milou: 6.7.4 -> 6.8.2
+- moby: 28.5.2 -> 29.9.2
+- mock: 6.5 -> 6.9
+- msmtp: 1.8.32 -> 1.8.34
+- mtools: 4.0.49 -> 4.0.50
+- multipath-tools: 0.11.1 -> 0.15.1
+- nano: 9.0 -> 9.3
+- nats-server: 2.11.1 -> 2.15.1
+- nexttrace: 1.7.1 -> 1.7.6
+- nginx: 1.31.3 -> 1.31.9
+- ngtcp2: 1.16.0 -> 1.25.0
+- nodejs: 24.13.0 -> 26.13.1
+- nss: 3.127.0 -> 3.131.1
+- ntfs-3g: 2022.10.3 -> 2026.9.28
+- nvme-cli: 2.16 -> 3.1
+- ollama: 0.13.5 -> 0.40.7
+- open-iscsi: 2.1.11 -> 2.1.13
+- openconnect: 9.12 -> 9.21
+- opencv: 4.13.0 -> 5.1.0
+- openjdk-17: 17.0.20.8 -> 17.0.21.9
+- openjdk-21: 21.0.12.8 -> 21.0.13.9
+- openjdk-25: 25.0.4.7 -> 25.0.5.8
+- openjdk-latest: 26.0.2.10 -> 27.0.1.1.4
+- openldap: 2.6.13 -> 2.7.2
+- openntpd: 6.8p1 -> 7.9p1
+- openruyi-desktop-setup-labwc: 20260324 -> 20261124
+- openruyi-linux-build: 20260713 -> 20261120
+- opensbi: 1.8 -> 1.9
+- openssl: 3.6.3 -> 4.1.0
+- openvpn: 2.6.16 -> 2.7.9
+- pango: 1.57.0 -> 1.58.2
+- pangomm: 2.46.4 -> 2.46.5
+- passt: 0+git20260424.ec96f01 -> 0+git20261209.a39d958
+- patch: 2.8 -> 2.8.1
+- pcre2: 10.48 -> 10.49
+- pcsc-lite: 2.5.1 -> 2.5.5
+- perl-Mozilla-CA: 20250602 -> 20261020
+- php: 8.5.9 -> 8.5.12
+- pkgconf: 2.5.1 -> 3.0.11
+- plasma-activities: 6.7.4 -> 6.8.2
+- plasma-activities-stats: 6.7.4 -> 6.8.2
+- plasma-desktop: 6.7.4 -> 6.8.2
+- plasma-disks: 6.7.4 -> 6.8.2
+- plasma-integration: 6.7.4 -> 6.8.2
+- plasma-login-manager: 6.7.4 -> 6.8.2
+- plasma-nm: 6.7.4 -> 6.8.2
+- plasma-pa: 6.7.4 -> 6.8.2
+- plasma-sdk: 6.7.4 -> 6.8.2
+- plasma-systemmonitor: 6.7.4 -> 6.8.2
+- plasma-wayland-protocols: 1.21.0 -> 1.23.0
+- plasma-workspace: 6.7.4 -> 6.8.2
+- plasma5support: 6.7.4 -> 6.8.2
+- policycoreutils: 3.10 -> 3.11
+- polkit-kde-agent-1: 6.7.4 -> 6.8.2
+- postfix: 3.11.5 -> 3.11.7
+- postgresql: 18.4 -> 19.0
+- powerdevil: 6.7.4 -> 6.8.2
+- powertop: 2.15 -> 2.16.1
+- ppp: 2.5.2 -> 2.5.5
+- proj: 9.8.1 -> 9.9.0
+- protobuf: 33.2 -> 36.2
+- pulseaudio-qt: 1.8.1 -> 1.9.0
+- python: 3.13.8 -> 3.15.2
+- python-aiobotocore: 3.7.0 -> 3.10.0
+- python-aiohttp: 3.14.1 -> 3.14.5
+- python-aiohttp-socks: 0.11.0 -> 0.12.0
+- python-aioquic: 1.3.0 -> 1.7.2
+- python-ansible-core: 2.21.4 -> 2.22.1
+- python-anthropic: 0.105.2 -> 1.7.0
+- python-anyio: 4.13.0 -> 4.15.1
+- python-apache-tvm-ffi: 0.1.10 -> 0.1.12
+- python-archinfo: 9.2.214 -> 10.0.0
+- python-argparse-manpage: 4.7 -> 4.8
+- python-asyncssh: 2.23.0 -> 2.24.1
+- python-authlib: 1.7.2 -> 1.9.3
+- python-av: 17.0.1 -> 18.1.1
+- python-bcrypt: 3.2.2 -> 5.0.0
+- python-bibtexparser: 1.4.4 -> 2.0.1
+- python-blake3: 1.0.8 -> 1.0.11
+- python-blis: 1.3.3 -> 1.3.4
+- python-boto3: 1.43.75 -> 1.43.115
+- python-botocore: 1.43.75 -> 1.43.115
+- python-brotli: 1.2.0 -> 1.2.1
+- python-bson: 0.5.10 -> 0.5.10+git20260921.4e6b4c2
+- python-build: 1.3.0 -> 1.6.1
+- python-cacheout: 0.16.0 -> 0.17.0
+- python-certifi: 2026.4.22 -> 2026.10.19
+- python-cffi: 2.0.0 -> 2.1.1
+- python-charset-normalizer: 3.4.7 -> 3.5.2
+- python-click: 8.3.3 -> 8.5.1
+- python-cloudpathlib: 0.24.0 -> 0.25.0
+- python-cohere: 6.1.0 -> 7.1.1
+- python-confection: 1.3.3 -> 1.3.4
+- python-cron-converter: 1.3.1 -> 2.0.1
+- python-cryptography: 49.0.0 -> 50.0.2
+- python-cymem: 2.0.13 -> 2.0.16
+- python-dbus-python: 1.4.0 -> 1.5.1
+- python-django: 5.2.14 -> 5.2.17
+- python-dnspython: 2.8.0 -> 2.9.1
+- python-faust-cchardet: 2.1.19 -> 3.2.0
+- python-fido2: 1.1.2 -> 1.2.0
+- python-fsspec: 2026.4.0 -> 2026.6.0
+- python-genshi: 0.7.11 -> 0.7.12
+- python-gitpython: 3.1.50 -> 3.2.1
+- python-gradio: 6.14.0 -> 6.31.0
+- python-gradio-client: 2.6.0 -> 2.7.2
+- python-graphql-core: 3.2.8 -> 3.2.13
+- python-h2: 4.3.0 -> 4.4.1
+- python-hatchling: 1.29.0 -> 1.32.4
+- python-hf-xet: 1.5.1 -> 1.5.2
+- python-httpcore2: 2.12.0 -> 2.13.0
+- python-httplib2: 0.31.2 -> 0.32.0
+- python-httptools: 0.8.0 -> 0.9.0
+- python-httpx2: 2.12.0 -> 2.13.0
+- python-huggingface-hub: 1.10.0 -> 1.32.0
+- python-hydra-core: 1.3.3 -> 1.3.8
+- python-idna: 3.18 -> 3.20
+- python-imagesize: 2.0.0 -> 2.0.1
+- python-iniparse: 0.5 -> 0.5.3
+- python-installer: 0.7.0 -> 1.1.0
+- python-ipykernel: 6.25.2 -> 7.4.0
+- python-joserfc: 1.7.4 -> 1.8.0
+- python-jsonpatch: 1.33 -> 1.47
+- python-jsonpointer: 3.1.1 -> 3.12
+- python-jupyter-server: 2.20.0 -> 2.21.1
+- python-langchain: 1.3.3 -> 1.3.9
+- python-langchain-core: 1.4.0 -> 1.4.6
+- python-langgraph-sdk: 0.4.2 -> 0.4.11
+- python-language-tags: 1.3.1 -> 1.3.2
+- python-libcst: 1.8.6 -> 1.9.0
+- python-libvirt: 12.2.0 -> 12.9.0
+- python-linkify-it-py: 2.1.0 -> 2.2.0
+- python-llvmlite: 0.48.0 -> 0.50.0
+- python-maturin: 1.14.0 -> 1.16.0
+- python-meson-python: 0.19.0 -> 0.22.1
+- python-mistral_common: 1.11.3 -> 1.13.1
+- python-ml-dtypes: 0.5.4 -> 0.6.0
+- python-msgspec: 0.19.0 -> 0.23.0
+- python-multidict: 6.7.1 -> 7.2.1
+- python-murmurhash: 1.0.15 -> 1.0.16
+- python-mysql-connector-python: 9.7.0 -> 26.7.0
+- python-nltk: 3.10.3 -> 3.10.4
+- python-numba: 0.66.0 -> 0.68.1
+- python-oauthlib: 3.3.1 -> 4.0.1
+- python-opentelemetry-api: 1.42.1 -> 1.45.2
+- python-opentelemetry-exporter-otlp: 1.42.1 -> 1.45.2
+- python-opentelemetry-exporter-otlp-proto-common: 1.42.1 -> 1.45.2
+- python-opentelemetry-exporter-otlp-proto-grpc: 1.42.1 -> 1.45.2
+- python-opentelemetry-exporter-otlp-proto-http: 1.42.1 -> 1.45.2
+- python-opentelemetry-proto: 1.42.1 -> 1.45.2
+- python-opentelemetry-sdk: 1.42.1 -> 1.45.2
+- python-opentelemetry-semantic-conventions: 0.63b1 -> 0.66b2
+- python-optuna: 4.8.0 -> 5.0.0
+- python-ormsgpack: 1.12.2 -> 1.13.1
+- python-packaging: 25.0 -> 26.4
+- python-paste: 3.10.1 -> 3.11.0
+- python-pillow: 12.0.0 -> 13.0.0
+- python-pip: 26.1.2 -> 26.2.2
+- python-pipdeptree: 2.30.0 -> 4.2.18
+- python-preshed: 3.0.12 -> 3.0.15
+- python-prometheus-fastapi-instrumentator: 7.1.0 -> 8.1.0
+- python-protobuf: 7.35.1 -> 7.36.2
+- python-puremagic: 1.30 -> 2.2.0
+- python-pyasn1: 0.6.3 -> 0.6.4
+- python-pydantic: 2.12.5 -> 2.14.4
+- python-pydantic-core: 2.41.5 -> 2.50.5
+- python-pydantic-extra-types: 2.11.1 -> 2.11.2
+- python-pyjwt: 2.13.0 -> 2.15.1
+- python-pylsqpack: 0.3.23 -> 1.0.0
+- python-pymongo: 4.16.0 -> 4.19.0
+- python-pyopenssl: 26.3.0 -> 26.4.0
+- python-pyqt-builder: 1.19.1 -> 1.21.0
+- python-pyqt6: 6.10.1 -> 6.12.1
+- python-pyqt6-sip: 13.11.1 -> 13.13.1
+- python-pyside6: 6.11.1 -> 6.12.0
+- python-pytest-remotedata: 0.4.1 -> 0.4.3
+- python-python-discovery: 1.5.2 -> 1.6.1
+- python-python-pam: 2.0.2 -> 2.1.1
+- python-python-slugify: 8.0.4 -> 9.1.0
+- python-python-socks: 2.8.1 -> 3.1.1
+- python-python-ulid: 3.1.0 -> 4.0.1
+- python-pythran: 0.18.1 -> 0.19.0
+- python-pyvex: 9.2.214 -> 10.0.5
+- python-rpds-py: 0.30.0 -> 2026.6.3
+- python-ruamel-yaml: 0.18.16 -> 0.19.1
+- python-s3fs: 2026.4.0 -> 2026.6.0
+- python-sacremoses: 0.1.1 -> 0.2.0
+- python-sagemaker: 3.8.0 -> 3.26.0
+- python-sagemaker-core: 2.20.0 -> 2.26.0
+- python-sagemaker-mlops: 1.8.0 -> 1.26.0
+- python-sagemaker-serve: 1.8.0 -> 1.26.0
+- python-sagemaker-train: 1.8.0 -> 1.26.0
+- python-scikit-build-core: 0.12.2 -> 1.1.1
+- python-scipy: 1.17.1 -> 1.18.1
+- python-securesystemslib: 1.4.0 -> 1.6.0
+- python-sentence-transformers: 5.4.1 -> 6.3.0
+- python-setproctitle: 1.1.10 -> 1.3.8
+- python-setuptools: 82.0.1 -> 83.0.0
+- python-simplejson: 3.17.6 -> 4.3.0
+- python-sip: 6.15.1 -> 6.17.3
+- python-soupsieve: 2.8.4 -> 2.9
+- python-spacy: 3.8.14 -> 3.8.18
+- python-sqlparse: 0.5.5 -> 0.6.0
+- python-srsly: 2.5.3 -> 2.5.6
+- python-sudachidict-core: 20260116 -> 20261015
+- python-sudachipy: 0.6.11 -> 0.7.0
+- python-testcloud: 0.11.8 -> 0.13.0
+- python-thinc: 8.3.13 -> 8.3.14
+- python-thrift: 0.22.0 -> 0.25.0
+- python-tiktoken: 0.12.0 -> 0.14.0
+- python-tmt: 1.72.0 -> 1.82.0
+- python-torch: 2.13.0 -> 2.15.0
+- python-torchaudio: 2.10.0 -> 2.11.0
+- python-torchvision: 0.28.0 -> 0.29.2
+- python-tornado: 6.5.8 -> 6.6
+- python-trio: 0.33.0 -> 0.35.0
+- python-triton: 3.7.1 -> 3.9.0
+- python-tuf: 7.0.0 -> 7.0.1
+- python-typing-extensions: 4.15.0 -> 4.16.0
+- python-typing-inspection: 0.4.2 -> 0.4.5
+- python-urllib3: 2.7.0 -> 2.8.0
+- python-uv-dynamic-versioning: 0.14.0 -> 0.14.1
+- python-voyageai: 0.3.7 -> 0.5.0
+- python-weasel: 1.0.0 -> 1.0.1
+- python-webob: 1.8.10 -> 1.8.11
+- python-websockets: 16.0 -> 17.4
+- python-xgrammar: 0.2.1 -> 0.2.9
+- python-yarl: 1.22.0 -> 1.25.1
+- qalculate-qt: 5.9.0.1 -> 5.13.0
+- qca: 2.3.10 -> 2.3.12
+- qemu: 11.0.1 -> 11.1.2
+- qqc2-breeze-style: 6.7.4 -> 6.8.2
+- qt6-qt3d: 6.11.1 -> 6.12.1
+- qt6-qt5compat: 6.11.1 -> 6.12.1
+- qt6-qtbase: 6.11.1 -> 6.12.1
+- qt6-qtcharts: 6.11.1 -> 6.12.1
+- qt6-qtcoap: 6.11.1 -> 6.12.1
+- qt6-qtconnectivity: 6.11.1 -> 6.12.1
+- qt6-qtdatavis3d: 6.11.1 -> 6.12.1
+- qt6-qtdeclarative: 6.11.1 -> 6.12.1
+- qt6-qtgraphs: 6.11.1 -> 6.12.1
+- qt6-qtgrpc: 6.11.1 -> 6.12.1
+- qt6-qthttpserver: 6.11.1 -> 6.12.1
+- qt6-qtimageformats: 6.11.1 -> 6.12.1
+- qt6-qtlanguageserver: 6.11.1 -> 6.12.1
+- qt6-qtlocation: 6.11.1 -> 6.12.1
+- qt6-qtlottie: 6.11.1 -> 6.12.1
+- qt6-qtmqtt: 6.11.1 -> 6.12.1
+- qt6-qtmultimedia: 6.11.1 -> 6.12.1
+- qt6-qtnetworkauth: 6.11.1 -> 6.12.1
+- qt6-qtopcua: 6.11.1 -> 6.12.1
+- qt6-qtpositioning: 6.11.1 -> 6.12.1
+- qt6-qtquick3d: 6.11.1 -> 6.12.1
+- qt6-qtquick3dphysics: 6.11.1 -> 6.12.1
+- qt6-qtquickeffectmaker: 6.11.1 -> 6.12.1
+- qt6-qtquicktimeline: 6.11.1 -> 6.12.1
+- qt6-qtremoteobjects: 6.11.1 -> 6.12.1
+- qt6-qtscxml: 6.11.1 -> 6.12.1
+- qt6-qtsensors: 6.11.1 -> 6.12.1
+- qt6-qtserialbus: 6.11.1 -> 6.12.1
+- qt6-qtserialport: 6.11.1 -> 6.12.1
+- qt6-qtshadertools: 6.11.1 -> 6.12.1
+- qt6-qtspeech: 6.11.1 -> 6.12.1
+- qt6-qtsvg: 6.11.1 -> 6.12.1
+- qt6-qttools: 6.11.1 -> 6.12.1
+- qt6-qttranslations: 6.11.1 -> 6.12.1
+- qt6-qtvirtualkeyboard: 6.11.1 -> 6.12.1
+- qt6-qtwayland: 6.11.1 -> 6.12.1
+- qt6-qtwebchannel: 6.11.1 -> 6.12.1
+- qt6-qtwebengine: 6.11.1 -> 6.140.0
+- qt6-qtwebsockets: 6.11.1 -> 6.12.1
+- qt6-qtwebview: 6.11.1 -> 6.12.1
+- quickshell: 0.3.0 -> 0.3.2
+- quota: 4.10 -> 4.11
+- rdma-core: 60.0 -> 66.0
+- re2: 2025.08.12 -> 2025.11.05
+- rpm: 6.0.1 -> 6.1.0
+- rsync: 3.4.3 -> 3.5.2
+- rtkit: 0.11 -> 0.14
+- rust: 1.97.1 -> 1.99.1
+- rust-acpi-tables-0.2: 0.2.0 -> 0.2.1
+- rust-anyhow-1: 1.0.102 -> 1.0.104
+- rust-arc-swap-1: 1.9.1 -> 1.9.2
+- rust-arrayvec-0.7: 0.7.6 -> 0.7.9
+- rust-async-trait-0.1: 0.1.89 -> 0.1.92
+- rust-aws-lc-rs-1: 1.15.2 -> 1.18.2
+- rust-axum-0.8: 0.8.6 -> 0.8.9
+- rust-bin: 1.97.1 -> 1.99.1
+- rust-bitflags-2: 2.13.0 -> 2.13.1
+- rust-bitvec-1: 1.0.1 -> 1.1.1
+- rust-blake3-1: 1.8.4 -> 1.8.7
+- rust-bstr-1: 1.12.1 -> 1.14.0
+- rust-bytemuck-1: 1.25.0 -> 1.25.2
+- rust-bytes-1: 1.11.1 -> 1.12.1
+- rust-cc-1: 1.2.63 -> 1.4.4
+- rust-chacha20-0.10: 0.10.0 -> 0.10.2
+- rust-chrono-0.4: 0.4.44 -> 0.4.45
+- rust-clang-sys-1: 1.8.1 -> 1.9.1
+- rust-clap-4: 4.6.1 -> 4.6.6
+- rust-clap-builder-4: 4.6.0 -> 4.6.6
+- rust-clap-complete-4: 4.6.5 -> 4.6.6
+- rust-clap-derive-4: 4.6.1 -> 4.6.4
+- rust-cmake-0.1: 0.1.57 -> 0.1.58
+- rust-console-0.16: 0.16.1 -> 0.16.7
+- rust-crossbeam-channel-0.5: 0.5.15 -> 0.5.17
+- rust-crossbeam-epoch-0.9: 0.9.18 -> 0.9.21
+- rust-crypto-bigint-0.7: 0.7.3 -> 0.7.11
+- rust-ctutils-0.4: 0.4.2 -> 0.4.8
+- rust-dashmap-6: 6.1.0 -> 6.2.1
+- rust-displaydoc-0.2: 0.2.5 -> 0.2.7
+- rust-either-1: 1.16.0 -> 1.18.0
+- rust-find-msvc-tools-0.1: 0.1.9 -> 0.1.11
+- rust-futures-0.3: 0.3.32 -> 0.3.34
+- rust-futures-channel-0.3: 0.3.32 -> 0.3.34
+- rust-futures-core-0.3: 0.3.32 -> 0.3.34
+- rust-futures-executor-0.3: 0.3.32 -> 0.3.34
+- rust-futures-io-0.3: 0.3.32 -> 0.3.34
+- rust-futures-macro-0.3: 0.3.32 -> 0.3.34
+- rust-futures-sink-0.3: 0.3.32 -> 0.3.34
+- rust-futures-task-0.3: 0.3.32 -> 0.3.34
+- rust-futures-util-0.3: 0.3.32 -> 0.3.34
+- rust-getrandom-0.4: 0.4.2 -> 0.4.3
+- rust-glob-0.3: 0.3.3 -> 0.3.4
+- rust-h2-0.4: 0.4.13 -> 0.4.21
+- rust-hashbrown-0.17: 0.17.0 -> 0.17.1
+- rust-http-1: 1.4.0 -> 1.6.0
+- rust-http-body-1: 1.0.1 -> 1.1.0
+- rust-http-body-util-0.1: 0.1.3 -> 0.1.5
+- rust-humantime-2: 2.3.0 -> 2.4.0
+- rust-hybrid-array-0.4: 0.4.11 -> 0.4.15
+- rust-hyper-1: 1.9.0 -> 1.13.1
+- rust-icu-collections-2: 2.2.0 -> 2.4.0
+- rust-icu-locale-core-2: 2.2.0 -> 2.4.0
+- rust-icu-normalizer-2: 2.2.0 -> 2.4.0
+- rust-icu-normalizer-data-2: 2.2.0 -> 2.4.0
+- rust-icu-properties-2: 2.2.0 -> 2.4.0
+- rust-icu-properties-data-2: 2.2.0 -> 2.4.0
+- rust-icu-provider-2: 2.2.0 -> 2.4.0
+- rust-indicatif-0.18: 0.18.4 -> 0.18.6
+- rust-inquire-0.9: 0.9.2 -> 0.9.5
+- rust-jiff-0.2: 0.2.27 -> 0.2.46
+- rust-jiff-static-0.2: 0.2.27 -> 0.2.46
+- rust-jobserver-0.1: 0.1.34 -> 0.1.35
+- rust-js-sys-0.3: 0.3.98 -> 0.3.107
+- rust-libc-0.2: 0.2.186 -> 0.2.191
+- rust-libgit2-sys-0.18: 0.18.3 -> 0.18.4
+- rust-log-0.4: 0.4.30 -> 0.4.35
+- rust-lru-0.18: 0.18.0 -> 0.18.5
+- rust-memchr-2: 2.8.1 -> 2.8.3
+- rust-ml-kem-0.3: 0.3.0 -> 0.3.2
+- rust-num-bigint-0.4: 0.4.6 -> 0.4.8
+- rust-num-conv-0.2: 0.2.1 -> 0.2.2
+- rust-openssl-0.10: 0.10.80 -> 0.10.81
+- rust-pkg-config-0.3: 0.3.33 -> 0.3.34
+- rust-plist-1: 1.9.0 -> 1.10.0
+- rust-proc-macro-crate-1: 1.0.0 -> 1.3.1
+- rust-proc-macro2-1: 1.0.106 -> 1.0.107
+- rust-pulldown-cmark-0.13: 0.13.0 -> 0.13.3
+- rust-pyo3-0.29: 0.29.0 -> 0.29.3
+- rust-pyo3-build-config-0.29: 0.29.0 -> 0.29.3
+- rust-pyo3-ffi-0.29: 0.29.0 -> 0.29.3
+- rust-pyo3-macros-0.29: 0.29.0 -> 0.29.3
+- rust-pyo3-macros-backend-0.29: 0.29.0 -> 0.29.3
+- rust-quote-1: 1.0.45 -> 1.0.47
+- rust-rand-0.10: 0.10.1 -> 0.10.2
+- rust-regex-1: 1.12.3 -> 1.13.1
+- rust-regex-automata-0.4: 0.4.14 -> 0.4.18
+- rust-regex-syntax-0.8: 0.8.10 -> 0.8.11
+- rust-reqwest-0.13: 0.13.4 -> 0.13.5
+- rust-rpds-1: 1.2.0 -> 1.2.1
+- rust-rustc-hash-2: 2.1.2 -> 2.1.3
+- rust-rustls-pki-types-1: 1.14.0 -> 1.15.1
+- rust-rustls-webpki-0.103: 0.103.10 -> 0.103.16
+- rust-serde-1: 1.0.228 -> 1.0.229
+- rust-serde-core-1: 1.0.228 -> 1.0.229
+- rust-serde-derive-1: 1.0.228 -> 1.0.229
+- rust-serde-json-1: 1.0.150 -> 1.0.151
+- rust-similar-3: 3.1.1 -> 3.2.0
+- rust-smallvec-1: 1.15.1 -> 1.16.6
+- rust-syn-2: 2.0.117 -> 2.0.119
+- rust-textwrap-0.16: 0.16.2 -> 0.16.4
+- rust-thiserror-2: 2.0.18 -> 2.0.20
+- rust-thiserror-impl-2: 2.0.18 -> 2.0.20
+- rust-time-0.3: 0.3.47 -> 0.3.55
+- rust-time-core-0.1: 0.1.8 -> 0.1.9
+- rust-time-macros-0.2: 0.2.27 -> 0.2.32
+- rust-tinystr-0.8: 0.8.3 -> 0.8.5
+- rust-tokio-1: 1.52.3 -> 1.53.1
+- rust-tokio-stream-0.1: 0.1.18 -> 0.1.19
+- rust-tokio-util-0.7: 0.7.18 -> 0.7.20
+- rust-toml-1: 1.1.2 -> 1.1.6
+- rust-toml-edit-0.25: 0.25.12 -> 0.25.13
+- rust-toml-parser-1: 1.1.2 -> 1.1.3
+- rust-toml-writer-1: 1.1.1 -> 1.1.2
+- rust-tonic-0.14: 0.14.2 -> 0.14.6
+- rust-unicode-segmentation-1: 1.13.2 -> 1.13.3
+- rust-ureq-3: 3.3.0 -> 3.4.1
+- rust-ureq-proto-0.6: 0.6.0 -> 0.6.3
+- rust-uuid-1: 1.23.2 -> 1.24.1
+- rust-vm-memory-0.16: 0.16.0 -> 0.16.2
+- rust-want-0.3: 0.3.1 -> 0.3.2
+- rust-wasm-bindgen-0.2: 0.2.121 -> 0.2.130
+- rust-wasm-bindgen-futures-0.4: 0.4.71 -> 0.4.80
+- rust-wasm-bindgen-macro-0.2: 0.2.121 -> 0.2.130
+- rust-wasm-bindgen-macro-support-0.2: 0.2.121 -> 0.2.130
+- rust-wasm-bindgen-shared-0.2: 0.2.121 -> 0.2.130
+- rust-web-sys-0.3: 0.3.98 -> 0.3.107
+- rust-webpki-root-certs-1: 1.0.7 -> 1.0.10
+- rust-webpki-roots-1: 1.0.5 -> 1.0.10
+- rust-writeable-0.6: 0.6.2 -> 0.6.4
+- rust-xxhash-rust-0.8: 0.8.15 -> 0.8.21
+- rust-yoke-0.8: 0.8.2 -> 0.8.4
+- rust-yoke-derive-0.8: 0.8.2 -> 0.8.4
+- rust-zerocopy-0.8: 0.8.50 -> 0.8.63
+- rust-zerocopy-derive-0.8: 0.8.50 -> 0.8.63
+- rust-zeroize-1: 1.8.2 -> 1.9.0
+- rust-zeroize-derive-1: 1.4.2 -> 1.5.0
+- rust-zerotrie-0.2: 0.2.4 -> 0.2.5
+- rust-zerovec-0.11: 0.11.6 -> 0.11.9
+- rust-zerovec-derive-0.11: 0.11.3 -> 0.11.7
+- rust-zmij-1: 1.0.21 -> 1.0.23
+- rust-zstd-sys-2: 2.0.16 -> 2.2.0
+- rustup: 1.29.0 -> 1.29.2
+- samba: 4.23.2 -> 4.25.1
+- scdoc: 1.11.3 -> 1.11.5
+- sddm-kcm: 6.7.4 -> 6.8.2
+- seatd: 0.9.1 -> 0.9.3
+- shaderc: 2026.1 -> 2026.5
+- simdjson: 4.2.4 -> 5.0.8
+- simdutf: 9.0.0 -> 9.3.3
+- skalibs: 2.14.5.1 -> 2.16.0.0
+- socat: 1.8.1.1 -> 1.8.1.3
+- socket_wrapper: 1.5.0 -> 1.5.2
+- softhsm: 2.6.1 -> 2.7.0
+- spdk: 25.09 -> 26.09
+- sqlite: 3.53.2 -> 3.54.1
+- squashfuse: 0.6.1 -> 0.6.5
+- sssd: 2.11.1 -> 2.13.2
+- strongswan: 6.0.2 -> 6.1.0
+- swayidle: 1.9.0 -> 1.9.1
+- swaylock: 1.8.5 -> 1.8.6
+- sysrepo: 4.2.10 -> 5.2.27
+- systemd: 261.1 -> 262.2
+- systemsettings: 6.7.4 -> 6.8.2
+- talloc: 2.4.3 -> 2.5.0
+- tclap: 1.2.5 -> 1.6.0
+- tcpdump: 4.99.5 -> 4.99.7
+- tdb: 1.4.14 -> 1.4.15
+- tevent: 0.17.1 -> 0.17.2
+- tmux: 3.7c -> 3.8
+- tpm2-tss: 4.1.3 -> 4.2.3
+- tzdata: 2026c -> 2026f
+- udisks2: 2.11.0 -> 2.11.2
+- unbound: 1.25.1 -> 1.26.3
+- upower: 1.91.1 -> 1.91.5
+- utf8proc: 2.10.0 -> 2.12.0
+- util-linux: 2.41.3 -> 2.42.4
+- vim: 9.2.1090 -> 9.2.1201
+- wayland: 1.25.0 -> 1.26.0
+- wayland-protocols: 1.48 -> 1.50
+- wget2: 2.2.1 -> 2.3.0
+- whois: 5.6.4 -> 5.6.6
+- wlroots: 0.20.1 -> 0.20.2
+- wofi: 1.5.2 -> 1.5.3
+- wpa_supplicant: 2.11 -> 2.12.2
+- xcb-imdkit: 1.0.9 -> 1.0.11
+- xdg-desktop-portal: 1.20.3 -> 1.22.1
+- xdg-desktop-portal-kde: 6.7.4 -> 6.8.2
+- xmlrpc-c: 1.64.03 -> 1.64.04
+- xmlstarlet: 1.6.1 -> 1.7.0
+- xmlto: 0.0.28 -> 0.0.29
+- xmltoman: 0.4 -> 0.6
+- zxing-cpp: 3.0.2 -> 3.2.0
+
+</details>
+
+<details>
+<summary>新增包列表（1,209 个）</summary>
+
+- ada
+- antlr4-cpp-runtime
+- asciidoc
+- async-profiler
+- bat
+- bluedevil
+- box2d
+- box64
+- buddy-mlir
+- buildx
+- capnproto
+- cargo-buckal
+- cargo-buckal-bundles
+- cbc
+- cgl
+- clinfo
+- clonezilla
+- cloop
+- clp
+- clucene
+- coinmp
+- coinutils
+- decnumber
+- direnv
+- docker-cli
+- dragonbox
+- drbl
+- dropwatch
+- dust
+- easybox
+- eza
+- firebird
+- firecracker
+- fonts-liberation
+- frozen
+- fwupd
+- fwupd-efi
+- gcab
+- glow
+- go-4d63-gocheckcompilerdirectives
+- go-4d63-gochecknoglobals
+- go-buf-go-protovalidate
+- go-charm-bubbles-v2
+- go-charm-bubbletea-v2
+- go-charm-glamour-v2
+- go-charm-huh-v2
+- go-charm-lipgloss-v2
+- go-charm-log-v2
+- go-code-cloudfoundry-clock
+- go-codeberg-chavacava-garif
+- go-codeberg-polyfloyd-go-errorlint
+- go-dev.gaijin-go-exhaustruct-v4
+- go-dev.gaijin-go-exhaustruct-v5
+- go-dev.gaijin-go-golib
+- go-fyne-systray
+- go-github-adamkorcz-go-118-fuzz-build
+- go-github-adguardteam-golibs
+- go-github-adhocore-gronx
+- go-github-afex-hystrix-go
+- go-github-alecthomas-chroma
+- go-github-alecthomas-kong-hcl
+- go-github-alecthomas-mango-kong
+- go-github-alecthomas-template
+- go-github-alfatraining-structtag
+- go-github-alibabacloud-go-alibabacloud-gateway-spi
+- go-github-alibabacloud-go-darabonba-openapi-v2
+- go-github-alibabacloud-go-endpoint-util
+- go-github-alibabacloud-go-openapi-util
+- go-github-alibabacloud-go-tea-utils
+- go-github-alibabacloud-go-tea-utils-v2
+- go-github-alibabacloud-go-tea-xml
+- go-github-aliyun-credentials-go
+- go-github-ameshkov-dnscrypt-v2
+- go-github-ameshkov-dnsstamps
+- go-github-andreyvit-diff
+- go-github-anthropics-anthropic-sdk-go
+- go-github-aokoli-goutils
+- go-github-apache-cassandra-gocql-driver-v2
+- go-github-apex-log
+- go-github-apex-logs
+- go-github-aphistic-golf
+- go-github-aphistic-sweet
+- go-github-atc0005-go-teams-notify-v2
+- go-github-azure-go-amqp
+- go-github-beeper-argo-go
+- go-github-beevik-etree
+- go-github-bitfield-script
+- go-github-bkaradzic-go-lz4
+- go-github-bradleyfalzon-ghinstallation-v2
+- go-github-briandowns-spinner
+- go-github-bwmarrin-discordgo
+- go-github-bytedance-gopkg
+- go-github-bytedance-sonic-loader
+- go-github-c2h5oh-datasize
+- go-github-caarlos0-env-v11
+- go-github-catppuccin-go
+- go-github-ccojocar-zxcvbn-go
+- go-github-cespare-subcmd
+- go-github-chai2010-gettext-go
+- go-github-charmbracelet-ultraviolet
+- go-github-chrusty-protoc-gen-jsonschema
+- go-github-cisco-go-hpke
+- go-github-cisco-go-tls-syntax
+- go-github-clickhouse-clickhouse-go
+- go-github-client9-misspell
+- go-github-cloudflare-golz4
+- go-github-cloudwego-base64x
+- go-github-cucumber-gherkin-go-v13
+- go-github-datadog-agent-payload-v5
+- go-github-datadog-datadog-api-client-go-v2
+- go-github-datadog-dd-sdk-go-testing
+- go-github-datadog-go-tuf
+- go-github-datadog-gohai
+- go-github-dave-dst
+- go-github-dave-jennifer
+- go-github-daviddengcn-go-colortext
+- go-github-denis-tingaikin-go-header
+- go-github-denisenkom-go-mssqldb
+- go-github-dennwc-btrfs
+- go-github-dennwc-ioctl
+- go-github-digitalocean-go-openvswitch
+- go-github-dlclark-regexp2-v2
+- go-github-docker-libtrust
+- go-github-docker-spdystream
+- go-github-eclipse-paho.golang
+- go-github-elastic-elastic-transport-go-v8
+- go-github-elastic-go-elasticsearch-v8
+- go-github-elastic-go-freelru
+- go-github-elastic-go-grok
+- go-github-elliotchance-orderedmap-v3
+- go-github-ema-qdisc
+- go-github-emicklei-go-restful
+- go-github-ergochat-irc-go
+- go-github-ergochat-readline
+- go-github-exponent-io-jsonpath
+- go-github-fatih-structtag
+- go-github-fzipp-gocyclo
+- go-github-ghodss-yaml
+- go-github-github-copilot-sdk-go
+- go-github-go-bdd-gobdd
+- go-github-go-git-gcfg-v2
+- go-github-go-git-go-billy-v6
+- go-github-go-git-go-git-fixtures-v6
+- go-github-go-git-go-git-v6
+- go-github-go-json-experiment-json
+- go-github-go-logr-zerologr
+- go-github-go-stack-stack
+- go-github-go-toolsmith-typep
+- go-github-go-xmlfmt-xmlfmt
+- go-github-gobuffalo-envy
+- go-github-gobuffalo-logger
+- go-github-gobuffalo-packd
+- go-github-gobuffalo-packr-v2
+- go-github-gogo-googleapis
+- go-github-golang-plus-errors
+- go-github-golang-plus-testing
+- go-github-golang-plus-uuid
+- go-github-golang-sql-civil
+- go-github-golangci-misspell
+- go-github-golangci-revgrep
+- go-github-golangplus-bytes
+- go-github-golangplus-fmt
+- go-github-golangplus-testing
+- go-github-gomarkdown-markdown
+- go-github-google-cel-go
+- go-github-google-go-configfs-tsm
+- go-github-google-go-eventlog
+- go-github-google-go-github-v41
+- go-github-google-go-github-v43
+- go-github-google-go-sev-guest
+- go-github-google-go-tdx-guest
+- go-github-google-logger
+- go-github-google-subcommands
+- go-github-googleapis-gnostic
+- go-github-gorilla-schema
+- go-github-gosuri-uitable
+- go-github-hashicorp-go-envparse
+- go-github-hashicorp-go-memdb
+- go-github-hodgesds-perf-utils
+- go-github-holoplot-go-evdev
+- go-github-hudl-fargo
+- go-github-imdario-mergo
+- go-github-jaegertracing-jaeger-idl
+- go-github-jaypipes-ghw
+- go-github-jaypipes-pcidb
+- go-github-jedisct1-go-dnsstamps
+- go-github-jmoiron-sqlx
+- go-github-josharian-mapfs
+- go-github-kagisearch-kagi-openapi-golang
+- go-github-kelseyhightower-envconfig
+- go-github-klauspost-cpuid
+- go-github-kr-pty
+- go-github-lann-builder
+- go-github-lann-ps
+- go-github-larksuite-oapi-sdk-go-v3
+- go-github-lestrrat-go-strftime
+- go-github-liggitt-tabwriter
+- go-github-lightstep-tracecontext.go
+- go-github-line-line-bot-sdk-go-v8
+- go-github-lithammer-dedent
+- go-github-ma314smith-signedxml
+- go-github-masterminds-semver
+- go-github-masterminds-sprig
+- go-github-masterminds-squirrel
+- go-github-masterminds-vcs
+- go-github-mattn-go-pointer
+- go-github-mattn-go-xmlrpc
+- go-github-mdlayher-ethtool
+- go-github-mdlayher-genetlink
+- go-github-mdlayher-wifi
+- go-github-mdp-qrterminal-v3
+- go-github-microsoft-applicationinsights-go
+- go-github-minio-console
+- go-github-minio-madmin-go-v3
+- go-github-minio-mc
+- go-github-mitchellh-hashstructure-v2
+- go-github-mkevac-debugcharts
+- go-github-mozillazg-go-httpheader
+- go-github-mozillazg-go-pinyin
+- go-github-muesli-gitcha
+- go-github-muesli-go-app-paths
+- go-github-muesli-mango
+- go-github-muesli-mango-cobra
+- go-github-muesli-mango-pflag
+- go-github-muesli-roff
+- go-github-natesales-bgptools-go
+- go-github-natesales-q
+- go-github-nats-io-nats-streaming-server
+- go-github-newmo-oss-go-caller
+- go-github-newmo-oss-gotestingmock
+- go-github-nvidia-go-nvml
+- go-github-open-telemetry-opentelemetry-collector-contrib
+- go-github-open-telemetry-sig-profiling
+- go-github-openshift-client-go
+- go-github-openzipkin-zipkin-go
+- go-github-outscale-osc-sdk-go-v2
+- go-github-phayes-checkstyle
+- go-github-pierrec-lz4
+- go-github-pilebones-go-udev
+- go-github-pion-datachannel
+- go-github-pion-dtls-v2
+- go-github-pion-ice-v2
+- go-github-pion-interceptor
+- go-github-pion-logging
+- go-github-pion-mdns
+- go-github-pion-randutil
+- go-github-pion-rtcp
+- go-github-pion-rtp
+- go-github-pion-sctp
+- go-github-pion-sdp-v3
+- go-github-pion-srtp-v2
+- go-github-pion-stun
+- go-github-pion-transport-v2
+- go-github-pion-transport-v3
+- go-github-pion-turn-v2
+- go-github-pion-webrtc-v3
+- go-github-prometheus-alertmanager
+- go-github-prometheus-community-go-runit
+- go-github-prometheus-prom2json
+- go-github-puerkitobio-purell
+- go-github-puerkitobio-urlesc
+- go-github-puzpuzpuz-xsync-v4
+- go-github-quic-go-go-ossfuzz-seeds
+- go-github-quic-go-qpack
+- go-github-quic-go-quic-go
+- go-github-remyoudompheng-bigfft
+- go-github-rifflock-lfshook
+- go-github-robfig-cron-v3
+- go-github-rootless-containers-proto
+- go-github-sabhiram-go-gitignore
+- go-github-sagikazarmark-slog-shim
+- go-github-satori-go.uuid
+- go-github-serialx-hashring
+- go-github-sethgrid-pester
+- go-github-severecloud-vksdk-v3
+- go-github-shirou-gopsutil
+- go-github-shirou-gopsutil-v4
+- go-github-skratchdot-open-golang
+- go-github-smarty-gunit
+- go-github-smartystreets-go-aws-auth
+- go-github-sourcegraph-conc
+- go-github-sourcegraph-go-diff
+- go-github-sourcegraph-jsonrpc2
+- go-github-standard-webhooks-standard-webhooks-libraries
+- go-github-sthorne-odoh-go
+- go-github-technosophos-moniker
+- go-github-tedsuo-ifrit
+- go-github-tencentcloud-tencentcloud-sdk-go
+- go-github-tencentyun-cos-go-sdk-v5
+- go-github-tenntenn-modver
+- go-github-tenntenn-text
+- go-github-texttheater-golang-levenshtein
+- go-github-tj-go-buffer
+- go-github-tj-go-elastic
+- go-github-tj-go-kinesis
+- go-github-tj-go-spin
+- go-github-tjfoc-gmsm
+- go-github-tredoe-osutil
+- go-github-tree-sitter-go-tree-sitter
+- go-github-tree-sitter-tree-sitter-cpp
+- go-github-twmb-franz-go
+- go-github-vektah-gqlparser-v2
+- go-github-volcengine-ve-tos-golang-sdk-v2
+- go-github-wifx-gonetworkmanager-v2
+- go-github-wlynxg-anet
+- go-github-xlab-handysort
+- go-github-yeongaori-discordgo-fork
+- go-github-yuin-goldmark-highlighting-v2
+- go-github-ziutek-mymysql
+- go-gitlab-bosi-decorder
+- go-go-simpler-sloglint
+- go-go.augendre-fatcontext
+- go-go.einride-aip
+- go-gopkg-fatih-set.v0
+- go-gopkg-gorp.v1
+- go-gopkg-square-go-jose.v2
+- go-gopkg-src-d-go-billy.v4
+- go-howett-plist
+- go-k8s-cli-runtime
+- go-k8s-cloud-provider
+- go-k8s-cluster-bootstrap
+- go-k8s-kube-proxy
+- go-k8s-metrics
+- go-k8s-sigs-structured-merge-diff-v4
+- go-launchpad-gocheck
+- go-modernc-fileutil
+- go-modernc-libc
+- go-modernc-mathutil
+- go-modernc-memory
+- go-modernc-sqlite
+- go-moul-http2curl-v2
+- go-mvdan-gofumpt
+- go-mvdan-unparam
+- go-rsc-qr
+- go-vbom-util
+- go-yunion-x-jsonutils
+- go-yunion-x-log
+- go-yunion-x-pkg
+- go-yunion-x-s3cli
+- go-yunion-x-structarg
+- greetd
+- gtkgreet
+- gum
+- kf6-bluez-qt
+- kustomize
+- libabw
+- libcdr
+- libcds
+- libcmis
+- libe-book
+- libeot
+- libepubgen
+- libetonyek
+- libexttextcat
+- libfreehand
+- liblangtag
+- libmspub
+- libmwaw
+- libnumbertext
+- libodfgen
+- liborcus
+- libpagemaker
+- libqxp
+- libreoffice
+- librevenge
+- libstaroffice
+- libtracefs
+- libva-utils
+- libvisio
+- libwpd
+- libwpg
+- libwps
+- libzmf
+- lief
+- llvm23
+- lpsolve
+- mdds
+- mpg123
+- mythes
+- noctalia
+- node-exporter
+- opencl-headers
+- opencl-icd-loader
+- openssl-3
+- osi
+- partclone
+- partimage
+- perl-Logfile-Rotate
+- postgresql-pgvector
+- prometheus
+- python-adlfs
+- python-afdko
+- python-azure-identity
+- python-circuitbreaker
+- python-crc32c
+- python-crypt-r
+- python-defcon
+- python-docker
+- python-dropbox
+- python-dropboxdrivefs
+- python-fedora-distro-aliases
+- python-fontparts
+- python-fontpens
+- python-gcsfs
+- python-google-api-core
+- python-google-auth-oauthlib
+- python-google-cloud-core
+- python-google-cloud-storage
+- python-google-cloud-storage-control
+- python-google-resumable-media
+- python-grpc-google-iam-v1
+- python-ifaddr
+- python-mindact
+- python-msal
+- python-msal-extensions
+- python-munch
+- python-mutatormath
+- python-nab
+- python-nab-index
+- python-nab-markersets
+- python-nab-project
+- python-nab-provider
+- python-nab-resolver
+- python-nest-asyncio2
+- python-oci
+- python-ocifs
+- python-olefile
+- python-opentelemetry-exporter-http-transport
+- python-opentelemetry-exporter-otlp-common
+- python-packageurl-python
+- python-pbr
+- python-proto-plus
+- python-pylatexenc
+- python-pyspnego
+- python-python-sbom
+- python-smbprotocol
+- python-stone
+- python-tilelang-ruyiai
+- python-tomli
+- python-torch-ruyiai
+- python-truststore
+- python-ufonormalizer
+- python-ufoprocessor
+- python-uv-build
+- python-zipremove
+- python-zopfli
+- qemu-rustsbi
+- qt6-qtcanvaspainter
+- qt6-qttasktree
+- raptor
+- rasqal
+- redland
+- rust-aes-gcm-0.11
+- rust-aes-kw-0.2
+- rust-aligned-box-0.3
+- rust-alloc-no-stdlib-2
+- rust-alloc-stdlib-0.2
+- rust-alloca-0.4
+- rust-allocative-0.3
+- rust-allocative-derive-0.3
+- rust-ambient-authority-0.0.2
+- rust-annotate-snippets-0.12
+- rust-annotate-snippets-0.9
+- rust-ansi-colours-1
+- rust-ansi-width-0.1
+- rust-archive-trait-0.0.14
+- rust-archive-trait-0.0.15
+- rust-arcstr-1
+- rust-argon2-0.6.0-rc.8
+- rust-arraydeque-0.5
+- rust-arrayvec-0.5
+- rust-as-any-0.3
+- rust-ascii-canvas-2
+- rust-ascii-canvas-3
+- rust-askama-0.16
+- rust-askama-derive-0.16
+- rust-askama-macros-0.16
+- rust-askama-parser-0.16
+- rust-asn1-rs-0.7
+- rust-asn1-rs-derive-0.6
+- rust-astral-async-zip-0.0.21
+- rust-astral-async-zip-0.0.22
+- rust-astral-mail-headers-0.0.1
+- rust-astral-tokio-tar-0.7
+- rust-astral-version-ranges-0.2
+- rust-async-generic-1
+- rust-async-notify-0.3
+- rust-atoi-2
+- rust-atoi-3
+- rust-atomic-0.5
+- rust-autocfg-0.1
+- rust-automod-1
+- rust-aws-lc-fips-sys-0.14
+- rust-aws-lc-sys-0.46
+- rust-axum-macros-0.5
+- rust-base64-0.23
+- rust-base64-simd-0.8
+- rust-basic-toml-0.1
+- rust-bcrypt-0.17
+- rust-bcrypt-0.19
+- rust-bcrypt-pbkdf-0.11
+- rust-beef-0.5
+- rust-better-default-1
+- rust-bincode-derive-next-3
+- rust-bincode-next-3
+- rust-bindgen-0.73
+- rust-bitcode-0.6
+- rust-bitcode-derive-0.6
+- rust-bitfields-1
+- rust-bitfields-impl-1
+- rust-blake2-0.11.0-rc.5
+- rust-blake2b-simd-0.5
+- rust-blake2b-simd-1
+- rust-block-buffer-0.7
+- rust-block-padding-0.1
+- rust-blowfish-0.10
+- rust-botan-0.10
+- rust-botan-sys-0.10
+- rust-brotli-7
+- rust-brotli-decompressor-4
+- rust-buffer-redux-1
+- rust-buffered-reader-1
+- rust-bugreport-0.5
+- rust-builder-pattern-0.4
+- rust-builder-pattern-macro-0.4
+- rust-byte-tools-0.3
+- rust-byte-unit-5
+- rust-bytecheck-0.8
+- rust-bytecheck-derive-0.8
+- rust-bytesize-1
+- rust-bytestring-1
+- rust-bzip2-0.4
+- rust-calendrical-calculations-0.2
+- rust-camellia-0.1
+- rust-cap-primitives-4
+- rust-cap-std-4
+- rust-capnp-0.25
+- rust-capnp-futures-0.25
+- rust-capnp-rpc-0.25
+- rust-capnpc-0.25
+- rust-cargo-options-0.8
+- rust-cargo-toml-1
+- rust-cargo-util-schemas-0.14
+- rust-cargo-xwin-0.23
+- rust-cargo-zigbuild-0.23
+- rust-cargo-zigbuild-0.24
+- rust-cast5-0.11
+- rust-cfb-mode-0.8
+- rust-cfg-aliases-0.1
+- rust-clap-complete-3
+- rust-clap-mangen-0.3
+- rust-clap-num-1
+- rust-clap-verbosity-flag-3
+- rust-clircle-0.6
+- rust-cloudabi-0.0.3
+- rust-cmac-0.7
+- rust-config-file-0.2
+- rust-const-format-0.2
+- rust-const-format-proc-macros-0.2
+- rust-const-random-0.1
+- rust-const-random-macro-0.1
+- rust-constant-time-eq-0.1
+- rust-constant-time-eq-0.6
+- rust-content-inspector-0.2
+- rust-convert-case-0.6
+- rust-crc-fast-1
+- rust-crc24-0.1
+- rust-crc64-2
+- rust-criterion-0.8
+- rust-criterion-plot-0.8
+- rust-crossbeam-0.8
+- rust-crossbeam-queue-0.3
+- rust-crossterm-0.27
+- rust-cryptoki-0.12
+- rust-cryptoki-sys-0.5
+- rust-cssparser-0.37
+- rust-cssparser-color-0.5
+- rust-cssparser-macros-0.7
+- rust-ctor-0.2
+- rust-culpa-1
+- rust-culpa-macros-1
+- rust-curve25519-dalek-4
+- rust-curve25519-dalek-5
+- rust-cx448-0.1
+- rust-cyclonedx-bom-0.9
+- rust-daemonize-0.5
+- rust-daggy-0.9
+- rust-dashmap-7.0.0-rc2
+- rust-data-encoding-macro-0.1
+- rust-data-encoding-macro-internal-0.1
+- rust-databake-0.2
+- rust-databake-derive-0.2
+- rust-dbl-0.3
+- rust-der-derive-0.7
+- rust-der-derive-0.8
+- rust-der-parser-10
+- rust-derivative-2
+- rust-derive-more-1
+- rust-derive-more-impl-1
+- rust-derive-where-1
+- rust-des-0.8
+- rust-des-0.9
+- rust-descape-2
+- rust-deunicode-1
+- rust-device-tree-1
+- rust-diffs-0.5
+- rust-diffy-0.4
+- rust-digest-0.8
+- rust-diplomat-0.16
+- rust-diplomat-core-0.16
+- rust-diplomat-runtime-0.15
+- rust-dir-lock-0.5
+- rust-directories-5
+- rust-dirs-1
+- rust-dirs-next-2
+- rust-dirs-sys-next-0.1
+- rust-dissimilar-1
+- rust-dlopen2-0.8
+- rust-dlv-list-0.5
+- rust-dns-lookup-4
+- rust-doc-comment-0.3
+- rust-docopt-1
+- rust-doctest-file-1
+- rust-dotenvy-0.15
+- rust-dquic-0.8
+- rust-dsa-0.6
+- rust-dupe-0.9
+- rust-dupe-derive-0.9
+- rust-eax-0.5
+- rust-ecb-0.2
+- rust-ecdsa-0.17
+- rust-ed25519-2
+- rust-ed25519-dalek-2
+- rust-ed25519-dalek-3
+- rust-editdistancek-1
+- rust-elliptic-curve-0.14
+- rust-embedded-hal-1
+- rust-embedded-io-0.7
+- rust-ena-0.13
+- rust-ena-0.14
+- rust-endian-type-0.2
+- rust-enquote-1
+- rust-enum-map-3
+- rust-enum-map-derive-1
+- rust-event-manager-0.4
+- rust-execute-0.2
+- rust-execute-command-macro-0.1
+- rust-execute-command-macro-impl-0.1
+- rust-execute-command-tokens-0.1
+- rust-expect-test-1
+- rust-fake-simd-0.1
+- rust-fallible-iterator-0.2
+- rust-fancy-regex-0.16
+- rust-fancy-regex-0.19
+- rust-fd-lock-3
+- rust-fiat-crypto-0.2
+- rust-filesize-0.2
+- rust-fixedbitset-0.1
+- rust-fixedbitset-0.5
+- rust-flagset-0.4
+- rust-fluent-uri-0.1
+- rust-fraction-0.17
+- rust-fs-set-times-0.20
+- rust-fuchsia-cprng-0.1
+- rust-futures-intrusive-0.5
+- rust-gag-1
+- rust-generator-0.7
+- rust-generic-array-0.12
+- rust-gethostname-0.4
+- rust-getrandom-0.1
+- rust-getset-0.1
+- rust-git-internal-0.10
+- rust-git2-0.19
+- rust-git2-0.21
+- rust-glam-0.33
+- rust-globwalk-0.9
+- rust-gloo-timers-0.4
+- rust-go-defer-0.1
+- rust-goblin-0.9
+- rust-grep-cli-0.1
+- rust-hashlink-0.11
+- rust-hashlink-0.8
+- rust-hcl-edit-0.9
+- rust-hcl-primitives-0.1
+- rust-hcl-rs-0.19
+- rust-hex-simd-0.8
+- rust-hickory-client-0.24
+- rust-hickory-proto-0.24
+- rust-hickory-resolver-0.24
+- rust-hickory-resolver-0.25
+- rust-histo-1
+- rust-humansize-2
+- rust-humantime-serde-1
+- rust-hybrid-array-0.3
+- rust-icu-calendar-2
+- rust-icu-calendar-data-2
+- rust-icu-locale-2
+- rust-icu-locale-data-2
+- rust-icu-locale-fallback-2
+- rust-icu-locale-fallback-data-2
+- rust-icu-segmenter-2
+- rust-icu-segmenter-data-2
+- rust-idea-0.5
+- rust-include-dir-0.7
+- rust-include-dir-macros-0.7
+- rust-interprocess-1
+- rust-interprocess-2
+- rust-io-extras-0.19
+- rust-io-lifetimes-2
+- rust-io-lifetimes-3
+- rust-ipconfig-0.3
+- rust-ipnetwork-0.21
+- rust-itertools-0.11
+- rust-itertools-0.12
+- rust-itertools-0.8
+- rust-ixdtf-0.6
+- rust-jiff-core-0.1
+- rust-jiter-0.19
+- rust-jsonschema-0.59
+- rust-jsonschema-regex-0.59
+- rust-jsonschema-value-0.59
+- rust-junction-2
+- rust-k256-0.13
+- rust-keccak-0.1
+- rust-kvm-ioctls-0.25
+- rust-lalrpop-0.17
+- rust-lalrpop-0.20
+- rust-lalrpop-util-0.17
+- rust-lalrpop-util-0.20
+- rust-libc-0.2.185
+- rust-libcst-derive-1
+- rust-libfuse-fs-0.1
+- rust-libgit2-sys-0.17
+- rust-libsqlite3-sys-0.26
+- rust-libsqlite3-sys-0.30
+- rust-libvault-0.4
+- rust-line-col-0.2
+- rust-linux-loader-0.14
+- rust-locale-0.2
+- rust-lock-free-hashtable-0.1
+- rust-lockfile-0.4
+- rust-logos-0.15
+- rust-logos-codegen-0.15
+- rust-logos-derive-0.15
+- rust-loom-0.5
+- rust-lopdf-0.44
+- rust-lru-cache-0.1
+- rust-lru-mem-0.3
+- rust-lsp-types-0.97
+- rust-lzma-rust2-0.25
+- rust-mac-addr-0.3
+- rust-mailparse-0.18
+- rust-marked-yaml-0.7
+- rust-markup5ever-0.39
+- rust-maybe-owned-0.3
+- rust-md-5-0.11
+- rust-md5-0.8
+- rust-memchr-2.7.6
+- rust-memfd-0.6
+- rust-memsec-0.5
+- rust-micromap-0.3
+- rust-minus-5
+- rust-mio-0.8
+- rust-ml-dsa-0.1
+- rust-moka-0.12
+- rust-munge-0.4
+- rust-munge-macro-0.4
+- rust-mutants-0.0.4
+- rust-nalgebra-0.35
+- rust-nanoid-0.5
+- rust-natord-plus-plus-2
+- rust-netdev-0.46
+- rust-netlink-packet-core-0.9
+- rust-netlink-packet-route-0.33
+- rust-netlink-sys-0.9
+- rust-nettle-7
+- rust-nettle-sys-2
+- rust-nix-0.27
+- rust-nix-0.28
+- rust-no-panic-0.1
+- rust-nom8-0.2
+- rust-noyalib-0.0.5
+- rust-ntest-0.9
+- rust-ntest-test-cases-0.9
+- rust-ntest-timeout-0.9
+- rust-num-bigint-0.5
+- rust-num-enum-0.5
+- rust-num-enum-derive-0.5
+- rust-numeric-cast-0.3
+- rust-object-store-0.13
+- rust-ocb3-0.1
+- rust-oid-registry-0.8
+- rust-opaque-debug-0.2
+- rust-openpgp-cert-d-0.3
+- rust-openssh-keys-0.6
+- rust-ordered-multimap-0.7
+- rust-ordermap-0.3
+- rust-os-display-0.1
+- rust-os-pipe-1
+- rust-ossl-1
+- rust-ouroboros-0.18
+- rust-ouroboros-macro-0.18
+- rust-p256-0.13
+- rust-p256-0.14
+- rust-p384-0.14
+- rust-p521-0.13
+- rust-p521-0.14
+- rust-pagable-0.4
+- rust-pagable-derive-0.4
+- rust-page-size-0.6
+- rust-pam-sys-0.5
+- rust-panic-halt-1
+- rust-partition-identity-0.3
+- rust-password-hash-0.6
+- rust-path-abs-0.5
+- rust-path-absolutize-3
+- rust-path-absolutize-4
+- rust-path-clean-1
+- rust-path-dedot-3
+- rust-path-dedot-4
+- rust-pem-4
+- rust-petgraph-0.4
+- rust-petgraph-0.8
+- rust-pgp-0.19
+- rust-pgp-0.20
+- rust-pgvector-0.4
+- rust-phc-0.6
+- rust-phf-0.14
+- rust-phf-0.9
+- rust-phf-codegen-0.9
+- rust-phf-generator-0.14
+- rust-phf-generator-0.7
+- rust-phf-generator-0.9
+- rust-phf-macros-0.14
+- rust-phf-shared-0.14
+- rust-phf-shared-0.7
+- rust-phf-shared-0.9
+- rust-pikchr-0.1
+- rust-pkcs1-0.7
+- rust-pkix-path-0.3
+- rust-pkix-revocation-0.3
+- rust-pluralizer-0.5
+- rust-poly1305-0.9
+- rust-pori-0.0.0
+- rust-portable-pty-0.9
+- rust-pratt-0.4
+- rust-prettyplease-0.3
+- rust-primefield-0.14
+- rust-primeorder-0.14
+- rust-priority-queue-2
+- rust-proc-macro-hack-0.5
+- rust-proc-macro2-diagnostics-0.10
+- rust-proc-mounts-0.3
+- rust-ptr-meta-0.3
+- rust-ptr-meta-derive-0.3
+- rust-pty-process-0.4
+- rust-pulldown-cmark-0.12
+- rust-pulldown-cmark-escape-0.11
+- rust-pyo3-0.30
+- rust-pyo3-build-config-0.30
+- rust-pyo3-ffi-0.30
+- rust-pyo3-introspection-0.29
+- rust-pyo3-introspection-0.30
+- rust-pyo3-macros-0.30
+- rust-pyo3-macros-backend-0.30
+- rust-python-pkginfo-0.7
+- rust-qapi-0.15
+- rust-qapi-codegen-0.11
+- rust-qapi-parser-0.11
+- rust-qapi-qmp-0.15
+- rust-qapi-spec-0.3
+- rust-qbase-0.7
+- rust-qcongestion-0.7
+- rust-qconnection-0.9
+- rust-qevent-0.7
+- rust-qlean-0.4
+- rust-qmacro-0.6
+- rust-qprotocol-0.7
+- rust-qrecovery-0.7
+- rust-qresolve-0.9
+- rust-qrustls-0.23
+- rust-qtls-0.1
+- rust-qtransport-0.1
+- rust-qtraversal-0.8
+- rust-qudp-0.8
+- rust-quick-xml-0.41
+- rust-quick-xml-0.42
+- rust-quickcheck-1
+- rust-radix-trie-0.3
+- rust-rancor-0.1
+- rust-rand-0.6
+- rust-rand-chacha-0.1
+- rust-rand-core-0.2
+- rust-rand-core-0.3
+- rust-rand-core-0.4
+- rust-rand-distr-0.4
+- rust-rand-hc-0.1
+- rust-rand-isaac-0.1
+- rust-rand-jitter-0.1
+- rust-rand-os-0.1
+- rust-rand-pcg-0.1
+- rust-rand-xorshift-0.1
+- rust-rapidhash-4
+- rust-rdrand-0.4
+- rust-recvmsg-1
+- rust-redox-syscall-0.1
+- rust-redox-users-0.3
+- rust-referencing-0.59
+- rust-relative-path-1
+- rust-rend-0.5
+- rust-replace-with-0.1
+- rust-resb-0.1
+- rust-resolv-conf-0.7
+- rust-rfc6979-0.6
+- rust-rfuse3-0.0.8
+- rust-ripemd-0.1
+- rust-riscv-0.16
+- rust-riscv-decode-0.2
+- rust-riscv-macros-0.4
+- rust-riscv-types-0.1
+- rust-rkyv-0.8
+- rust-rkyv-derive-0.8
+- rust-roadmap-0.7
+- rust-roff-1
+- rust-rpassword-5
+- rust-rsa-0.10.0-rc.18
+- rust-rsa-0.9
+- rust-rstest-0.26
+- rust-rstest-macros-0.26
+- rust-rstest-reuse-0.7
+- rust-rusqlite-0.29
+- rust-russh-0.63
+- rust-russh-cryptovec-0.62
+- rust-russh-sftp-3
+- rust-rust-argon2-0.8
+- rust-rust-ini-0.21
+- rust-rustc-literal-escaper-0.0.7
+- rust-rustix-linux-procfs-0.1
+- rust-rustls-0.24.0-dev.1
+- rust-rustls-pemfile-2
+- rust-rustls-platform-verifier-0.7
+- rust-rustls-platform-verifier-android-0.2
+- rust-rustls-webpki-0.104.0-alpha.7
+- rust-ruzstd-0.9
+- rust-s3s-0.17
+- rust-s3s-multipart-0.17
+- rust-s3s-rfc2047-0.17
+- rust-s3s-sigv2-0.17
+- rust-s3s-sigv4-0.17
+- rust-safe-arch-1
+- rust-scroll-0.12
+- rust-scroll-derive-0.12
+- rust-sea-bae-0.2
+- rust-sea-orm-2
+- rust-sea-orm-macros-2
+- rust-sea-query-1
+- rust-sea-query-derive-1
+- rust-sea-query-sqlx-0.9
+- rust-sea-schema-0.18
+- rust-sea-schema-derive-0.3
+- rust-secrecy-0.10
+- rust-selectors-0.40
+- rust-self-replace-1
+- rust-seq-macro-0.3
+- rust-sequence-trie-0.3
+- rust-sequoia-autocrypt-0.26
+- rust-sequoia-cert-store-0.7
+- rust-sequoia-cryptoki-0.2
+- rust-sequoia-directories-0.1
+- rust-sequoia-gpg-agent-0.6
+- rust-sequoia-ipc-0.36
+- rust-sequoia-keystore-0.7
+- rust-sequoia-keystore-backend-0.7
+- rust-sequoia-keystore-gpg-agent-0.5
+- rust-sequoia-keystore-softkeys-0.7
+- rust-sequoia-man-0.3
+- rust-sequoia-net-0.30
+- rust-sequoia-openpgp-2
+- rust-sequoia-policy-config-0.8
+- rust-sequoia-wot-0.14
+- rust-sequoia-wot-0.15
+- rust-serde-fmt-1
+- rust-serde-norway-0.9
+- rust-serde-starlark-0.1
+- rust-serde-yml-0.0.13
+- rust-serdect-0.2
+- rust-serdect-0.3
+- rust-serial2-0.2
+- rust-sha1collisiondetection-0.3
+- rust-sha2-0.8
+- rust-sha3-0.10
+- rust-sha3-0.12
+- rust-shake-0.1
+- rust-shared-library-0.1
+- rust-simba-0.10
+- rust-siphasher-0.2
+- rust-slh-dsa-0.0.3
+- rust-slog-2
+- rust-slug-0.1
+- rust-snafu-0.8
+- rust-snafu-0.9
+- rust-snafu-derive-0.8
+- rust-snafu-derive-0.9
+- rust-sop-0.8
+- rust-sorted-vector-map-0.2
+- rust-speedate-0.18
+- rust-sponge-cursor-0.1
+- rust-sqlx-0.9
+- rust-sqlx-core-0.9
+- rust-sqlx-macros-0.9
+- rust-sqlx-macros-core-0.9
+- rust-sqlx-mysql-0.9
+- rust-sqlx-postgres-0.9
+- rust-sqlx-sqlite-0.9
+- rust-sqz-0.1
+- rust-ssh-cipher-0.3
+- rust-ssh-encoding-0.3
+- rust-ssh-key-0.7.0-rc.11
+- rust-starlark-map-0.14
+- rust-starlark-syntax-0.14
+- rust-state-0.6
+- rust-static-interner-0.1
+- rust-static-toml-1
+- rust-std-next-0.1
+- rust-std-prelude-0.2
+- rust-stfu8-0.2
+- rust-strck-1
+- rust-streaming-iterator-0.1
+- rust-streaming-stats-0.1
+- rust-stretto-0.9
+- rust-string-cache-0.10
+- rust-string-cache-0.7
+- rust-string-cache-codegen-0.4
+- rust-string-cache-codegen-0.6
+- rust-string-cache-shared-0.3
+- rust-strong-hash-0.1
+- rust-strong-hash-derive-0.1
+- rust-strsim-0.10
+- rust-subplot-0.12
+- rust-subplot-build-0.12
+- rust-subplotlib-0.12
+- rust-subplotlib-derive-0.12
+- rust-sval-2
+- rust-sval-buffer-2
+- rust-sval-dynamic-2
+- rust-sval-fmt-2
+- rust-sval-json-2
+- rust-sval-nested-2
+- rust-sval-ref-2
+- rust-sval-serde-2
+- rust-syn-3
+- rust-synstructure-0.14
+- rust-sysinfo-0.33
+- rust-sysinfo-0.35
+- rust-sysinfo-0.39
+- rust-system-deps-9
+- rust-tagptr-0.2
+- rust-take-mut-0.2
+- rust-tar-codec-0.0.14
+- rust-tar-codec-0.0.15
+- rust-tar-framing-0.0.14
+- rust-tar-framing-0.0.15
+- rust-temp-env-0.3
+- rust-temporal-rs-0.2
+- rust-tendril-0.5
+- rust-tera-1
+- rust-term-0.5
+- rust-term-0.7
+- rust-terminal-colorsaurus-1
+- rust-terminal-size-0.2
+- rust-terminal-trx-0.2
+- rust-timeago-0.6
+- rust-timezone-provider-0.2
+- rust-tiny-keccak-2
+- rust-tls-codec-0.4
+- rust-tls-codec-derive-0.4
+- rust-to-method-1
+- rust-tokio-tungstenite-0.29
+- rust-tokio-with-wasm-0.8
+- rust-tokio-with-wasm-proc-0.8
+- rust-toml-0.6
+- rust-toml-datetime-0.5
+- rust-toml-edit-0.18
+- rust-toml-edit-0.19
+- rust-tracing-indicatif-0.3
+- rust-trait-make-0.1
+- rust-transform-stream-0.3
+- rust-tree-sitter-0.26
+- rust-tree-sitter-bash-0.25
+- rust-tree-sitter-language-0.1
+- rust-trycmd-1
+- rust-tungstenite-0.29
+- rust-twofish-0.7
+- rust-typed-path-0.13
+- rust-tzif-0.4
+- rust-unicode-xid-0.1
+- rust-unsafe-libyaml-norway-0.2
+- rust-untrusted-0.7
+- rust-unty-next-0.1
+- rust-userfaultfd-0.9
+- rust-userfaultfd-sys-0.6
+- rust-utf8-width-0.1
+- rust-uuid-rng-internal-1
+- rust-uutils-term-grid-0.7
+- rust-uv-build-backend-0.0.96
+- rust-uv-cache-key-0.0.96
+- rust-uv-distribution-filename-0.0.96
+- rust-uv-errors-0.0.96
+- rust-uv-fs-0.0.96
+- rust-uv-git-types-0.0.96
+- rust-uv-globfilter-0.0.96
+- rust-uv-logging-0.0.96
+- rust-uv-macros-0.0.96
+- rust-uv-normalize-0.0.96
+- rust-uv-options-metadata-0.0.96
+- rust-uv-pep440-0.0.96
+- rust-uv-pep508-0.0.96
+- rust-uv-platform-tags-0.0.96
+- rust-uv-preview-0.0.96
+- rust-uv-pypi-types-0.0.96
+- rust-uv-redacted-0.0.96
+- rust-uv-small-str-0.0.96
+- rust-uv-static-0.0.96
+- rust-uv-toml-0.0.96
+- rust-uv-version-0.13
+- rust-uv-warnings-0.0.96
+- rust-uv-windows-0.0.96
+- rust-value-bag-serde1-1
+- rust-value-bag-sval2-1
+- rust-vcell-0.1
+- rust-vecmap-rs-0.2
+- rust-vhost-0.17
+- rust-virtue-next-0.1
+- rust-vm-allocator-0.1
+- rust-vm-memory-0.18
+- rust-vm-superio-0.8
+- rust-volatile-register-0.2
+- rust-wasi-0.9
+- rust-wax-0.7
+- rust-web-atoms-0.2
+- rust-weezl-0.2
+- rust-wg-1
+- rust-wide-1
+- rust-widestring-1
+- rust-win-crypto-ng-0.5
+- rust-windows-0.48
+- rust-windows-0.59
+- rust-windows-0.61
+- rust-windows-collections-0.2
+- rust-windows-core-0.59
+- rust-windows-core-0.61
+- rust-windows-future-0.2
+- rust-windows-implement-0.59
+- rust-windows-numerics-0.2
+- rust-windows-result-0.3
+- rust-windows-strings-0.3
+- rust-windows-strings-0.4
+- rust-windows-threading-0.1
+- rust-winreg-0.10
+- rust-winreg-0.52
+- rust-winx-0.36
+- rust-wnaf-0.14
+- rust-x25519-dalek-2
+- rust-x509-cert-0.2
+- rust-x509-cert-0.3
+- rust-x509-ocsp-0.2
+- rust-x509-parser-0.18
+- rust-xml5ever-0.39
+- rust-xterm-color-1
+- rust-xwin-0.10
+- rust-yaml-rust-0.4
+- rust-yaml-rust2-0.9
+- rust-z-base-32-0.1
+- rust-z85-3
+- rust-zerocopy-0.7
+- rust-zerocopy-derive-0.7
+- rust-zip-9
+- rust-zoneinfo-rs-0.1
+- rust-zoneinfo64-0.3
+- rust-zstd-0.14
+- rust-zstd-safe-8
+- sane-backends
+- sequoia-chameleon-gnupg
+- sequoia-git
+- sequoia-keystore-server
+- sequoia-policy-config
+- sequoia-sop
+- sequoia-sq
+- sequoia-sqv
+- sq-cryptoki
+- sql-migrate
+- suitesparse
+- targetcli
+- temporal-capi
+- tomlplusplus
+- udpcast
+- union
+- uwsgi
+- venus-protocol
+- virglrenderer
+- vkpeak
+- wireplumber
+- xdpyinfo
+- ydotool
+- yunion-code-generator
+- yunion-executor
+- zopfli
+- zoxide
+- zxcvbn-c
+
+</details>
+
+<details>
+<summary>清理与迁移包列表（7 个）</summary>
+
+- go-github-go-git-gcfg
+- go-github-knadh-koanf-maps
+- go-github-knadh-koanf-providers-confmap
+- go-github-outscale-osc-sdk-go
+- go-github-puzpuzpuz-xsync
+- go-gopkg-h2non-gock.v1
+- python-backports-zstd
+
+</details>
