@@ -462,9 +462,9 @@ The `%changelog` section MUST rely entirely on the `%autochangelog` macro; manua
 
 When a single source archive yields multiple discrete binary packages, the Spec MUST adhere to these foundational principles:
 
-1. **Logical Functional Splitting:** If a monolithic package bundles disparate functionalities, it MUST be structurally divided along major functional boundaries. It MUST NOT be hyper-fragmented into microscopic modules or plugins. Subpackage nomenclature MUST adopt the `%{name}-<feature>` pattern.
+1. **Logical Functional Splitting:** If a package provides multiple types of functionality, packagers MUST split it into major functional categories. They MUST NOT split a package solely along module or plugin boundaries. Subpackage names MUST follow the naming rules in [Package Splitting](/docs/guide/packaging-guidelines/SplitPackage), including the exceptions listed there.
 
-2. **Segregation of Development Headers:** Any C/C++ headers or development-centric files MUST be strictly isolated within a `%{name}-devel` subpackage.
+2. **Development Files:** Unless a more specific file placement rule applies, packagers MUST place development files in the corresponding `-devel` subpackage. See [Package Splitting](/docs/guide/packaging-guidelines/SplitPackage) for development package names and file placement.
 
 3. **Documentation Offloading:** If bundled documentation is excessively large, it MUST be shipped in a dedicated `%{name}-doc` subpackage.
 
