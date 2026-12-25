@@ -15,7 +15,14 @@ Packagers must follow the following rules when writing an RPM Spec.
 
 ## Split by Major Functional Category
 
-If a package provides multiple distinct types of functionality, packagers must split it into major functional categories rather than by individual modules or plugins. Packagers must name subpackages in the form `%{name}-<feature>`, where `<feature>` is a short functional identifier, such as `client` or `server`.
+If a package provides multiple distinct types of functionality, packagers must split it into major functional categories rather than by individual modules or plugins.
+
+When splitting a package by functionality, packagers MUST name subpackages in the form `%{name}-<feature>`, such as `%{name}-client` and `%{name}-server`. The following exceptions apply:
+
+1. Subpackages with specific naming rules or established naming conventions MUST follow the applicable rules or conventions. Examples include Python modules (`python-*`), Go libraries (`go-*`), font packages (`fonts-*`), and SRPM macro packages (`*-srpm-macros`).
+2. If a package provides multiple independently named subprojects (such as `clang`, `lld`, and `libomp` in the LLVM project, or `device-mapper` in `lvm2`), packagers MAY use their upstream names directly. The same applies to command-line tools with widely recognized names of their own (such as `xxd` in `vim` and `npm` in `nodejs`).
+3. If a shared library has an upstream or commonly used name distinct from that of the main package, packagers MAY name the subpackage after the library (such as `libnm` from `NetworkManager`).
+4. Subpackages that extend a specific host framework MAY use the framework name as a prefix (such as `dracut-*` modules and `kernel-install-*` plugins). Distribution-specific configuration packages MAY use the distribution name as a prefix (such as `openruyi-authselect-profiles`).
 
 This helps reduce fragmentation, lower maintenance costs, and make it easier for users to infer the package’s purpose directly from its name.
 
@@ -27,11 +34,11 @@ Once packagers introduce a subpackage name, they should keep it stable for as lo
 
 ### Separators
 
-Packagers must separate all components of a package name with hyphens (`-`). Packagers must not use underscores (`_`), plus signs (`+`), periods (`.`), and other characters as separators, except in special cases where they explicitly justify them.
+Packagers MUST use hyphens (`-`) to separate the components of a package name. They MUST NOT use underscores (`_`), plus signs (`+`), periods (`.`), or other characters as separators. Exceptions apply when these characters are part of the upstream name of the software, library, or plugin, or when explicitly permitted by the [Naming Guidelines](/docs/guide/packaging-guidelines/Naming).
 
 ## Development Files
 
-If a package provides files needed for development, packagers should place those files in a dedicated subpackage named `%{name}-devel`.
+If a package provides files needed for development, packagers SHOULD place those files in a dedicated subpackage. The development subpackage MUST be named `%{name}-devel`. For an independently named subpackage, the corresponding development package MAY be named `<subpackage>-devel`.
 
 ### Which Library Files Belong in the Development Package
 
