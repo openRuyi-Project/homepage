@@ -15,7 +15,14 @@ Packagers must follow the following rules when writing an RPM Spec.
 
 ## Split by Major Functional Category
 
-If a package provides multiple distinct types of functionality, packagers must split it into major functional categories rather than by individual modules or plugins. Packagers must name subpackages in the form `%{name}-<feature>`, where `<feature>` is a short functional identifier, such as `client` or `server`.
+If a package provides multiple distinct types of functionality, packagers must split it into major functional categories rather than by individual modules or plugins.
+
+When splitting a package by functionality, packagers MUST name subpackages in the form `%{name}-<feature>`, such as `%{name}-client` and `%{name}-server`. The following exceptions apply:
+
+1. Subpackages with specific naming rules or established naming conventions MUST follow the applicable rules or conventions. Examples include Python modules (`python-*`), Go libraries (`go-*`), font packages (`fonts-*`), and SRPM macro packages (`*-srpm-macros`).
+2. If a package provides multiple independently named subprojects (such as `clang`, `lld`, and `libomp` in the LLVM project, or `device-mapper` in `lvm2`), packagers MAY use their upstream names directly. The same applies to command-line tools with widely recognized names of their own (such as `xxd` in `vim` and `npm` in `nodejs`).
+3. If a shared library has an upstream or commonly used name distinct from that of the main package, packagers MAY name the subpackage after the library (such as `libnm` from `NetworkManager`).
+4. Subpackages that extend a specific host framework MAY use the framework name as a prefix (such as `dracut-*` modules and `kernel-install-*` plugins). Distribution-specific configuration packages MAY use the distribution name as a prefix (such as `openruyi-authselect-profiles`).
 
 This helps reduce fragmentation, lower maintenance costs, and make it easier for users to infer the package’s purpose directly from its name.
 
@@ -27,47 +34,47 @@ Once packagers introduce a subpackage name, they should keep it stable for as lo
 
 ### Separators
 
-Packagers must separate all components of a package name with hyphens (`-`). Packagers must not use underscores (`_`), plus signs (`+`), periods (`.`), and other characters as separators, except in special cases where they explicitly justify them.
+Packagers MUST use hyphens (`-`) to separate the components of a package name. They MUST NOT use underscores (`_`), plus signs (`+`), periods (`.`), or other characters as separators. Exceptions apply when these characters are part of the upstream name of the software, library, or plugin, or when explicitly permitted by the [Naming Guidelines](/docs/guide/packaging-guidelines/Naming).
 
 ## Development Files
 
-If a package provides files needed for development, packagers should place those files in a dedicated subpackage named `%{name}-devel`.
+If a package provides files needed for development, packagers SHOULD place those files in a dedicated subpackage. The development subpackage MUST be named `%{name}-devel`. For an independently named subpackage, the corresponding development package MAY be named `<subpackage>-devel`.
 
 ### Which Library Files Belong in the Development Package
 
-For “system shared libraries” that packagers install under `%{_libdir}` and make visible to the dynamic linker’s search path, packagers should classify files into the following three categories:
+For system shared libraries installed in `%{_libdir}` and accessible through the dynamic linker's search path, packagers SHOULD distinguish three types of files.
 
-1. **The real library file**: belongs to the runtime package; packagers **must not** place it in `-devel`, but should put it into the main package.
+1. **The real library file** belongs to the runtime package. Packagers SHOULD place it in the main package and MUST NOT place it in `-devel`. This rule also applies to real library files with unversioned names.
 
-Example: `%{_libdir}/libfoo.so.3.2.0`
+   Example: `%{_libdir}/libfoo.so.3.2.0`
 
-* **The SONAME symlink** belongs to the runtime package; packagers must not place it in -devel but should put it in the main package.
+2. **The SONAME symlink** belongs to the runtime package. Packagers SHOULD place it in the main package and MUST NOT place it in `-devel`.
 
-Example: `%{_libdir}/libfoo.so.3 -> libfoo.so.3.2.0`
+   Example: `%{_libdir}/libfoo.so.3 -> libfoo.so.3.2.0`
 
-The dynamic linker resolves libraries by SONAME, so this symlink should be present as expected, usually exactly as upstream installs it.
+   The dynamic linker looks up the library by its SONAME. If the real library file has a different name, packagers SHOULD ensure that the corresponding symlink exists. The upstream installation process usually creates this symlink.
 
-* **The unversioned symlink**: belongs to the development package; packagers **must** place it in `-devel`.
+3. **The unversioned symlink** is a development file if it is used only for compilation or linking. In that case, packagers MUST place it in the corresponding `-devel` subpackage.
 
-Example: `%{_libdir}/libfoo.so -> libfoo.so.3.2.0`
+   Example: `%{_libdir}/libfoo.so -> libfoo.so.3.2.0`
 
-Compilers and linkers only use this file for compilation and linking; the system does not require it at runtime.
+   If a program needs the unversioned symlink to load the library at runtime, packagers MUST place the symlink in the corresponding runtime package. This rule also applies when the symlink is used for both development and runtime loading.
 
 ### What the Development Package Should Contain
 
-Development files generally include, but are not limited to:
+Development files generally include the following items.
 
-* Headers (`*.h`, usually under `/usr/include`)
+* Headers used to compile other software (such as `*.h` files under `/usr/include`)
+* `pkgconfig/*.pc` files and CMake package configuration files that provide include paths, compiler options, or linker information to other software
+* Unversioned symlinks or linker scripts used only for compilation or linking (such as `libfoo.so`, as described above)
 
-* `pkgconfig/*.pc` files and CMake package configuration files
-
-* **The unversioned `libfoo.so`** symlink (see above)
+If a pkg-config or CMake configuration file serves only to locate a tool, a module directory, or a data directory, packagers MAY ship it with the corresponding package.
 
 ### Handling Plugins and Private `.so` Files
 
-Some software produces unversioned `.so` files that are not system libraries, commonly for plugins or modules. The build process does not install these files in the system dynamic linker search path; instead, the main program loads them at runtime from private directories. Packagers do not need to place such `.so` files in the development subpackage, and should keep them in the main package or the relevant functional subpackage.
+Some programs load plugins or modules by file name at runtime (for example, `libcephsqlite.so`). These files are usually installed in private directories. Packagers SHOULD ship these `.so` files in the main package or the relevant functional subpackage. Even when these files are installed in `%{_libdir}`, packagers MUST NOT place them in `-devel` solely because their names are unversioned.
 
-In addition, if these “private `.so` files" trigger automatically generated global `Provides` or `Requires` entries from RPM, packagers must filter out those entries to avoid publishing private capabilities as global ones.
+If RPM automatically generates global `Provides` and `Requires` entries that refer to private libraries, packagers MUST filter out those entries. They MUST retain the dependencies of private libraries on public libraries.
 
 ## Documentation
 
