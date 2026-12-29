@@ -46,6 +46,7 @@ We agree to restrict the following behaviors in our community. Instances, threat
 2. **Failing to credit sources.** Not properly crediting the sources of content you contribute.
 3. **Promotional materials**. Sharing marketing or other commercial content in a way that is outside the norms of the community.
 4. **Irresponsible communication.** Failing to responsibly present content which includes, links or describes any other restricted behaviors.
+5. **Abuse of the contribution process.** Submitting spam, providing false information about contributions, repeatedly submitting content without reasonable verification, or engaging in other contribution-related behavior that disrupts normal project operations or makes unreasonable use of community resources.
 
 
 ## Reporting an Issue
@@ -81,6 +82,10 @@ If an investigation by the Community Moderators finds that this Code of Conduct 
    3) Repair: There is no possible repair in cases of this severity.
 
 This enforcement ladder is intended as a guideline. It does not limit the ability of Community Managers to use their discretion and judgment, in keeping with the best interests of our community.
+
+### Discretion in Reviewing and Accepting Contributions
+
+The openRuyi project has the right to decide at its discretion whether to review or accept any contribution. The project bases its decision on the content of the contribution, project needs, and its actual impact on the community. Project maintainers may reject or close contributions that do not meet community standards or quality requirements, do not align with the project's direction, or place an unreasonable burden on reviewers. Maintainers may also stop reviewing such contributions or lock the related conversations. Maintainers are not required to conduct a full technical review in these cases. The openRuyi project reserves the right to make the final decision on whether to accept a contribution.
 
 
 ## Scope
