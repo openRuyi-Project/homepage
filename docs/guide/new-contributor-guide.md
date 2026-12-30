@@ -43,6 +43,10 @@ After you choose a specific task, such as fixing a bug or adding a new feature, 
 
 8. **Merge:** During review, the continuous integration (CI) system may automatically build and test your PR. When your PR receives reviewer approval (`Review Approved`) and passes the required tests, project maintainers will merge your branch into the main branch and complete the contribution workflow.
 
+:::important Merge Restrictions
+PR authors must not merge their own PRs in any openRuyi repository. This rule also applies to maintainers and repository administrators.
+:::
+
 ## How to Test Changes
 
 openRuyi provides a build platform based on Open Build Service, which is currently available only to users with existing accounts. We recommend that contributors perform build tests locally first.
